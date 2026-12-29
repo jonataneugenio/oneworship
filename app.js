@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const APP_VERSION = '0.6.3';
+  const APP_VERSION = '0.6.4';
   const $ = (id) => document.getElementById(id);
   const config = window.ONEWORSHIP_CONFIG || {};
   // Toast fora do layout do painel, independente do cache de style.css.
@@ -157,13 +157,40 @@
       document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
     }
     renderNavigation();
+    // 0.6.4: telefone e senha, sem criar usuarios ou solicitar SMS.
+    let loginMethod = 'email';
+    function setLoginMethod(method) {
+      loginMethod = method;
+      $('login-email-field').hidden = method !== 'email';
+      $('login-phone-field').hidden = method !== 'phone';
+      $('email').required = method === 'email';
+      $('login-phone').required = method === 'phone';
+      for (const kind of ['email', 'phone']) {
+        const option = $('login-' + kind + '-option');
+        option.classList.toggle('active', kind === method);
+        option.setAttribute('aria-pressed', String(kind === method));
+      }
+      status('');
+    }
+    $('login-email-option').addEventListener('click', () => setLoginMethod('email'));
+    $('login-phone-option').addEventListener('click', () => setLoginMethod('phone'));
+    function brazilianPhone(value) {
+      let digits = value.replace(/\D/g, '');
+      if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) digits = digits.slice(2);
+      if (!/^[1-9][0-9][2-9][0-9]{7,8}$/.test(digits)) return null;
+      return '+55' + digits;
+    }
   $('login-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = $('login-form').querySelector('button'); if (button.disabled) return; button.disabled = true;
     status('Entrando...');
     try {
-      const { data, error } = await client.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
-      if (error) { status('Não foi possível entrar. Confira e-mail, senha e confirmação da conta.'); return; }
+      const credentials = loginMethod === 'email'
+          ? { email: $('email').value.trim(), password: $('password').value }
+          : { phone: brazilianPhone($('login-phone').value), password: $('password').value };
+        if (loginMethod === 'phone' && !credentials.phone) { status('Informe um telefone brasileiro válido com DDD.'); return; }
+        const { data, error } = await client.auth.signInWithPassword(credentials);
+      if (error) { status('Não foi possível entrar. Confira os dados e se a conta está habilitada.'); return; }
       await showLoggedIn(data.user);
     } catch (_) { status('Falha de conexão. Tente novamente.'); }
     finally { button.disabled = false; }
