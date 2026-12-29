@@ -49,3 +49,9 @@ body.auth-mode .mobiletop,body.auth-mode .bottomnav,body.auth-mode .mobile-more{
 @media(max-width:800px){.mobiletop{gap:8px}.mobiletop .brand{flex:1;min-width:0}.mobile-actions{flex-shrink:0}.mobile-actions button{width:38px;height:40px;padding:7px}}
 
 #ministry-selector{max-width:100%;width:min(420px,100%);padding:9px;border:1px solid #ccd3e5;border-radius:9px;background:white;margin-bottom:8px}#ministry-selector-label{font-size:12px}
+
+/* 0.6.3 C: avisos temporarios, inclusive no celular */
+#status.has-message { position:fixed!important; z-index:9999; top:18px; left:50%; transform:translateX(-50%); width:max-content; max-width:min(92vw,440px); padding:13px 20px; border-radius:12px; background:#116c50; color:#fff; box-shadow:0 10px 32px #0004; text-align:center; font-weight:600; pointer-events:none; }
+#status.has-message.toast-error { background:#9c3030; }
+#status:not(.has-message) { display:none!important; }
+@media(max-width:600px) { #status.has-message { top:12px; max-width:94vw; font-size:14px; } }

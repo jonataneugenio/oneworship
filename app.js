@@ -3,7 +3,17 @@
   const APP_VERSION = '0.6.3';
   const $ = (id) => document.getElementById(id);
   const config = window.ONEWORSHIP_CONFIG || {};
-  const status = (message) => { $('status').textContent = message; $('status').classList.toggle('has-message', !!message); };
+  let toastTimer;
+  const status = (message) => {
+    const el = $('status');
+    clearTimeout(toastTimer);
+    el.textContent = message;
+    el.classList.toggle('has-message', Boolean(message));
+    el.classList.toggle('toast-error', /não|falha|erro|permissão|informe|verifique|conexão/i.test(message));
+    if (message && !/\.\.\.$/.test(message)) {
+      toastTimer = setTimeout(() => { el.textContent = ''; el.classList.remove('has-message', 'toast-error'); }, 4000);
+    }
+  };
   if (!config.url?.startsWith('https://') || !config.publishableKey?.startsWith('sb_publishable_') || !window.supabase) {
     $('setup').hidden = false;
     $('login-section').hidden = true;
@@ -109,7 +119,7 @@
   $('member-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!activeMinistry || currentRole !== 'gestor') { status('Você não possui permissão de cadastro.'); return; }
-    const button = $('member-save'); button.disabled = true;
+    const button = $('member-save'); if (button.disabled) return; button.disabled = true;
     const nome = $('member-name').value.trim();
     if (!nome) { status('Informe o nome do integrante.'); button.disabled = false; return; }
     const record = {
@@ -142,7 +152,7 @@
     renderNavigation();
   $('login-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    const button = $('login-form').querySelector('button'); button.disabled = true;
+    const button = $('login-form').querySelector('button'); if (button.disabled) return; button.disabled = true;
     status('Entrando...');
     try {
       const { data, error } = await client.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
