@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const APP_VERSION = '0.6.2';
+  const APP_VERSION = '0.6.3';
   const $ = (id) => document.getElementById(id);
   const config = window.ONEWORSHIP_CONFIG || {};
   const status = (message) => { $('status').textContent = message; $('status').classList.toggle('has-message', !!message); };
@@ -33,24 +33,24 @@
   $('mobile-menu-btn').addEventListener('click',()=>document.body.classList.toggle('menu-open'));
   document.querySelectorAll('.bell-button').forEach(b=>b.addEventListener('click',()=>setView('notificacoes')));
 
-  const showLoggedOut = () => { document.body.classList.add('auth-mode'); activeMinistry = null; $('members-area').hidden = true; $('login-section').hidden = false; $('dashboard').hidden = true; $('logout').hidden = true; $('role-label').textContent = 'Acesso protegido'; $('password').value = ''; currentRole='integrante'; document.body.classList.remove('menu-open'); };
+  const showLoggedOut = () => { $('member-list').replaceChildren(); $('member-count').textContent='0'; $('greeting').textContent='Olá!'; $('ministry').textContent=''; document.body.classList.add('auth-mode'); activeMinistry = null; $('members-area').hidden = true; $('login-section').hidden = false; $('dashboard').hidden = true; $('logout').hidden = true; $('role-label').textContent = 'Acesso protegido'; $('password').value = ''; currentRole='integrante'; document.body.classList.remove('menu-open'); };
   async function showLoggedIn(user) {
     document.body.classList.remove('auth-mode');
     $('login-section').hidden = true;
-    $('dashboard').hidden = false; $('logout').hidden = false; $('role-label').textContent = 'Verificando...';
+    $('dashboard').hidden = true; $('logout').hidden = true; $('role-label').textContent = 'Verificando...';
     $('greeting').textContent = 'Olá! 👋';
     $('ministry').textContent = 'Consultando ministérios...';
     const [profile, memberships] = await Promise.all([
       client.from('perfis').select('nome').eq('id', user.id).maybeSingle(),
       client.from('ministerio_integrantes').select('ministerio_id, permissao, ativo').eq('perfil_id', user.id).eq('ativo', true)
     ]);
-    if (profile.error || memberships.error) { status('Login realizado, mas não foi possível consultar o perfil ou os vínculos.'); return; }
+    if (profile.error || memberships.error) { await client.auth.signOut({scope:'local'}); showLoggedOut(); status('Não foi possível validar seu acesso.'); return; }
     $('greeting').textContent = 'Olá, ' + (profile.data?.nome || user.email || 'integrante') + '! 👋';
     const rows = memberships.data || [];
-    if (!rows.length) { $('ministry').textContent = 'Nenhum ministério ativo vinculado a esta conta.'; status('Login realizado.'); return; }
+    if (!rows.length) { await client.auth.signOut({scope:'local'}); showLoggedOut(); status('Conta sem vínculo ativo.'); return; }
     const ids = rows.map((row) => row.ministerio_id);
     const ministries = await client.from('ministerios').select('id,nome').in('id', ids);
-    if (ministries.error) { $('ministry').textContent = 'Não foi possível consultar os ministérios.'; status('Login realizado.'); return; }
+    if (ministries.error) { await client.auth.signOut({scope:'local'}); showLoggedOut(); status('Não foi possível validar o ministério.'); return; }
     const names = new Map((ministries.data || []).map((m) => [m.id, m.nome]));
     currentRole = rows.some(r => ['administrador','lider'].includes(r.permissao)) ? 'gestor' : 'integrante';
       const role = rows.some(r => r.permissao === 'administrador') ? 'Administrador' : rows.some(r => r.permissao === 'lider') ? 'Líder' : 'Integrante';
@@ -125,7 +125,8 @@
     if (error) { status('Não foi possível sair. Tente novamente.'); return; }
     showLoggedOut(); status('');
   });
-  client.auth.getUser().then(({ data, error }) => {
+  client.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') { showLoggedOut(); status(''); } });
+    client.auth.getUser().then(({ data, error }) => {
     if (!error && data.user) showLoggedIn(data.user);
     else { showLoggedOut(); status(''); }
   }).catch(() => { showLoggedOut(); status('Não foi possível verificar a sessão.'); });
