@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const APP_VERSION = '0.6.1';
+  const APP_VERSION = '0.6.2';
   const $ = (id) => document.getElementById(id);
   const config = window.ONEWORSHIP_CONFIG || {};
   const status = (message) => { $('status').textContent = message; $('status').classList.toggle('has-message', !!message); };
@@ -33,11 +33,11 @@
   $('mobile-menu-btn').addEventListener('click',()=>document.body.classList.toggle('menu-open'));
   document.querySelectorAll('.bell-button').forEach(b=>b.addEventListener('click',()=>setView('notificacoes')));
 
-  const showLoggedOut = () => { document.body.classList.add('auth-mode'); activeMinistry = null; $('members-area').hidden = true; $('login-section').hidden = false; $('dashboard').hidden = true; $('logout').hidden = true; $('access-pill').textContent = 'Acesso protegido'; $('password').value = ''; currentRole='integrante'; document.body.classList.remove('menu-open'); };
+  const showLoggedOut = () => { document.body.classList.add('auth-mode'); activeMinistry = null; $('members-area').hidden = true; $('login-section').hidden = false; $('dashboard').hidden = true; $('logout').hidden = true; $('role-label').textContent = 'Acesso protegido'; $('password').value = ''; currentRole='integrante'; document.body.classList.remove('menu-open'); };
   async function showLoggedIn(user) {
     document.body.classList.remove('auth-mode');
     $('login-section').hidden = true;
-    $('dashboard').hidden = false; $('logout').hidden = false; $('access-pill').textContent = 'Usuário autenticado';
+    $('dashboard').hidden = false; $('logout').hidden = false; $('role-label').textContent = 'Verificando...';
     $('greeting').textContent = 'Olá! 👋';
     $('ministry').textContent = 'Consultando ministérios...';
     const [profile, memberships] = await Promise.all([
@@ -53,6 +53,8 @@
     if (ministries.error) { $('ministry').textContent = 'Não foi possível consultar os ministérios.'; status('Login realizado.'); return; }
     const names = new Map((ministries.data || []).map((m) => [m.id, m.nome]));
     currentRole = rows.some(r => ['administrador','lider'].includes(r.permissao)) ? 'gestor' : 'integrante';
+      const role = rows.some(r => r.permissao === 'administrador') ? 'Administrador' : rows.some(r => r.permissao === 'lider') ? 'Líder' : 'Integrante';
+      $('role-label').textContent = role;
       activeMinistry = rows.find((row) => row.permissao === 'administrador')?.ministerio_id || null;
       renderNavigation();
       $('member-home').hidden = currentRole !== 'integrante'; $('admin-home').hidden = currentRole === 'integrante';
@@ -117,7 +119,8 @@
     } catch (_) { status('Falha de conexão. Tente novamente.'); }
     finally { button.disabled = false; }
   });
-  $('logout').addEventListener('click', async () => {
+  $('mobile-logout').addEventListener('click', () => $('logout').click());
+    $('logout').addEventListener('click', async () => {
     const { error } = await client.auth.signOut();
     if (error) { status('Não foi possível sair. Tente novamente.'); return; }
     showLoggedOut(); status('');

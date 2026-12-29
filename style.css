@@ -41,3 +41,9 @@ body.auth-mode .mobiletop,body.auth-mode .bottomnav,body.auth-mode .mobile-more{
 
 /* 0.6.1 local SVG icons, independent of CDN */
 .ow-icon{width:21px;height:21px;display:inline-block;vertical-align:middle;flex-shrink:0}.bell-button .ow-icon{width:24px;height:24px}.member-cards .ow-icon,.admin-metrics .ow-icon{width:28px;height:28px;color:#192e82}.warm-card .ow-icon{color:#bd830c}.mobile-menu-btn .ow-icon{width:25px;height:25px}.placeholder .ow-icon{width:35px;height:35px}.bottomnav .ow-icon{width:21px;height:21px}
+
+/* v0.6.2 - role badge and consistent logout controls */
+#access-pill,.logout-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:37px;padding:7px 12px;border-radius:11px;font-size:12px;font-weight:650;white-space:nowrap}
+#access-pill{background:#eef1fa;color:#1c2c70}.logout-button{background:#eef1fa;color:#1c2c70;box-shadow:none}.logout-button:hover{background:#e2e8f6}#access-pill .ow-icon,.logout-button .ow-icon{width:16px;height:16px}
+.mobile-actions{display:flex;align-items:center;gap:5px}.mobile-logout{display:inline-flex;align-items:center;justify-content:center;color:white;background:transparent;border-radius:10px;padding:8px}.mobile-logout .ow-icon{width:23px;height:23px}.mobile-logout:hover,.mobiletop .bell-button:hover{background:#2b4285}
+@media(max-width:800px){.mobiletop{gap:8px}.mobiletop .brand{flex:1;min-width:0}.mobile-actions{flex-shrink:0}.mobile-actions button{width:38px;height:40px;padding:7px}}
