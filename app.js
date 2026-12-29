@@ -109,30 +109,49 @@
     try { await activateMinistry(event.target.value); }
     finally { if (currentUserId) $('dashboard').hidden = false; }
   });
-  async function loadMembers() {
-    if (!activeMinistry) return;
-    const result = await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id', activeMinistry).order('nome');
+  let owMembers = [];
+  function owRenderMembers() {
+    const q = $('ow-member-search').value.trim().toLocaleLowerCase('pt-BR');
+    const rows = owMembers.filter(m => [m.nome,m.funcao,m.telefone].some(v => String(v||'').toLocaleLowerCase('pt-BR').includes(q)));
     const list = $('member-list'); list.replaceChildren();
-    if (result.error) { status('Não foi possível carregar os integrantes. Verifique se executou o SQL de cadastro.'); return; }
-    $('member-count').textContent = String((result.data || []).length);
-    if (!result.data?.length) { const li = document.createElement('li'); li.textContent = 'Nenhum integrante cadastrado.'; list.append(li); return; }
-    for (const member of result.data) {
-      const li = document.createElement('li');
-      li.textContent = [member.nome, member.funcao, member.email, member.telefone].filter(Boolean).join(' · ');
-      list.append(li);
+    $('ow-member-empty').hidden = rows.length !== 0;
+    $('ow-member-empty').textContent = owMembers.length ? 'Nenhum resultado para esta pesquisa.' : 'Nenhum integrante cadastrado.';
+    for (const m of rows) {
+      const tr=document.createElement('tr');
+      for (const value of [m.nome||'Não informado',m.funcao||'Não informada',m.telefone||'Não informado','Cadastrado']) {
+        const td=document.createElement('td');td.textContent=value;tr.append(td);
+      }
+      list.append(tr);
     }
   }
-  $('hide-credential').addEventListener('click', () => {
-    $('new-credential').hidden = true;
-    $('new-password').textContent = '';
+  $('ow-member-search').addEventListener('input',owRenderMembers);
+  async function loadMembers() {
+    if (!activeMinistry) return;
+    const result=await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id',activeMinistry).order('nome');
+    if (result.error) { status('Não foi possível carregar os integrantes.'); return; }
+    owMembers=result.data||[];
+    $('member-count').textContent=String(owMembers.length);
+    owRenderMembers();
+  }
+  function owCloseModal() {
+    $('ow-member-modal').hidden=true;
+    $('new-password').textContent='';
+    $('ow-modal-name').textContent='';
+    $('ow-modal-phone').textContent='';
+  }
+  $('hide-credential').addEventListener('click',owCloseModal);
+  $('ow-copy-pass').addEventListener('click',async()=>{
+    try {await navigator.clipboard.writeText($('new-password').textContent);status('Senha copiada.');}
+    catch {status('Não foi possível copiar a senha.');}
   });
+  $('ow-member-modal').addEventListener('keydown',e=>{if(e.key==='Escape')owCloseModal();});
   $('member-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!activeMinistry || currentRole !== 'gestor') { status('Você não possui permissão de cadastro.'); return; }
     const button = $('member-save');
     if (button.disabled) return;
     button.disabled = true;
-    $('new-credential').hidden = true;
+    owCloseModal();
     $('new-password').textContent = '';
     try {
       const nome = $('member-name').value.trim();
@@ -146,7 +165,10 @@
       if (error || !data?.ok) { status(data?.message || 'Não foi possível criar a conta. Verifique a função de servidor.'); return; }
       $('member-form').reset();
       $('new-password').textContent = data.senha_inicial;
-      $('new-credential').hidden = false;
+      $('ow-modal-name').textContent=nome;
+      $('ow-modal-phone').textContent=telefone;
+      $('ow-member-modal').hidden=false;
+      $('hide-credential').focus();
       status('Conta do integrante criada com sucesso.');
       await loadMembers();
     } catch (_) { status('Falha ao cadastrar integrante. Tente novamente.'); }

@@ -1,0 +1,1 @@
+Versao candidata de refinamento visual sobre os tres arquivos reenviados. Login por telefone e e-mail preservado literalmente no app.js. Atualize somente index.html, app.js, style.css; preserve config.js. Sem SQL ou Edge Functions. Testar login por email e telefone, modal e lista. Situacao Cadastrado nao representa status real de acesso.
