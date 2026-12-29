@@ -41,15 +41,18 @@
   const svgIcon = key => { const el=document.createElementNS("http://www.w3.org/2000/svg","svg"); el.setAttribute("viewBox","0 0 24 24");el.setAttribute("fill","none");el.setAttribute("stroke","currentColor");el.setAttribute("stroke-width","1.8");el.setAttribute("stroke-linecap","round");el.setAttribute("stroke-linejoin","round");el.setAttribute("class","ow-icon");el.setAttribute("aria-hidden","true");el.innerHTML=svgPaths[key]||svgPaths["grid-3x3-gap"];return el;};
   function renderNavigation() {
     const items = menus[currentRole === 'integrante' ? 'integrante' : 'gestor'];
-    const makeButton = ([id,label]) => { const b=document.createElement('button'); b.type='button'; b.className='nav-action'; b.dataset.view=id; const i=svgIcon(iconNames[id]); b.append(i,document.createTextNode(label)); b.addEventListener('click',()=>{setView(id);document.body.classList.remove('menu-open');$('mobile-more').hidden=true;}); return b; };
+    const makeButton = ([id,label]) => { const b=document.createElement('button'); b.type='button'; b.className='nav-action'; b.dataset.view=id; const i=svgIcon(iconNames[id]); b.append(i,document.createTextNode(label)); b.addEventListener('click',()=>{setView(id);document.body.classList.remove('menu-open');}); return b; };
     $('side-navigation').replaceChildren(...items.map(makeButton));
     const bottomIds=['inicio',currentRole==='integrante'?'meus-cultos':'cultos','hinos'];
     const buttons=items.filter(([id])=>bottomIds.includes(id)).sort((a,b)=>bottomIds.indexOf(a[0])-bottomIds.indexOf(b[0])).map(([id,label])=>{const b=makeButton([id,label]);b.className='bottom-item';return b;});
-    const more=document.createElement('button');more.type='button';more.className='bottom-item';more.append(svgIcon('grid-3x3-gap'),document.createTextNode('Mais'));more.addEventListener('click',()=>{const box=$('mobile-more');box.hidden=!box.hidden;box.replaceChildren(...items.filter(([id])=>!bottomIds.includes(id)).map(makeButton));});
+    const more=document.createElement('button');more.type='button';more.className='bottom-item';more.append(svgIcon('grid-3x3-gap'),document.createTextNode('Mais'));more.dataset.view='mais';more.addEventListener('click',()=>setView('mais'));
     $('bottom-navigation').replaceChildren(...buttons,more);
+    const grid=$('mais-grid');grid.replaceChildren(...items.filter(([id])=>!bottomIds.includes(id)).map(([id,label])=>{const b=makeButton([id,label]);b.className='mais-card';return b;}));
     setView('inicio');
   }
   $('mobile-menu-btn').addEventListener('click',()=>document.body.classList.toggle('menu-open'));
+  $('menu-backdrop').addEventListener('click',()=>document.body.classList.remove('menu-open'));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('menu-open');});
   document.querySelectorAll('.bell-button').forEach(b=>b.addEventListener('click',()=>setView('notificacoes')));
 
   const showLoggedOut = () => { ministryRows = []; ministryNames = new Map(); currentUserId = null; $('ministry-selector').hidden = true; $('ministry-selector').replaceChildren(); $('member-list').replaceChildren(); $('member-count').textContent='0'; $('greeting').textContent='Olá!'; $('ministry').textContent=''; document.body.classList.add('auth-mode'); activeMinistry = null; $('members-area').hidden = true; $('login-section').hidden = false; $('dashboard').hidden = true; $('logout').hidden = true; $('role-label').textContent = 'Acesso protegido'; $('password').value = ''; currentRole='integrante'; document.body.classList.remove('menu-open'); };
@@ -259,14 +262,16 @@
   function setView(view) {
       status('');
       const allowed = menus[currentRole === 'integrante' ? 'integrante' : 'gestor'].some(([id]) => id === view);
-    if (!allowed) view = 'inicio';
+    if (!allowed && view !== 'mais') view = 'inicio';
+    $('view-mais').hidden = view !== 'mais';
+    document.body.classList.remove('menu-open');
     $('view-inicio').hidden = !['inicio','painel'].includes(view);
       $('view-integrantes').hidden = view !== 'integrantes';
-      $('view-placeholder').hidden = ['inicio','painel','integrantes'].includes(view);
+      $('view-placeholder').hidden = ['inicio','painel','integrantes','mais'].includes(view);
       if (view === 'painel') { $('member-home').hidden=true; $('admin-home').hidden=false; }
       if (view === 'inicio') { $('member-home').hidden=currentRole!=='integrante'; $('admin-home').hidden=currentRole==='integrante'; }
       const labels=(menus[currentRole==='integrante'?'integrante':'gestor']);
-      const label=labels.find(([id])=>id===view)?.[1] || 'Início';
+      const label=view==='mais'?'Mais':(labels.find(([id])=>id===view)?.[1] || 'Início');
       $('title').textContent=label;
       $('subtitle').textContent='ADVEC Music Cataguases · Ministério de Louvor';
       $('placeholder-title').textContent=label+' · Em desenvolvimento';

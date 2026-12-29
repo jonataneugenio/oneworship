@@ -75,3 +75,21 @@ body.auth-mode .mobiletop,body.auth-mode .bottomnav,body.auth-mode .mobile-more{
 .ow-recovery-body{padding:24px}.ow-recovery-body h3{margin-top:0}
 #ow-recovery-secret{display:block;padding:14px;background:#eef5f7;border-radius:10px;overflow-wrap:anywhere;user-select:all;font-size:17px}
 .ow-recovery-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+
+/* 0.6.6 - navegação unificada */
+body:not(.auth-mode) .mobiletop{display:flex!important;position:fixed;top:0;left:0;right:0;z-index:1100;height:64px;min-height:64px;padding:8px 18px;box-sizing:border-box}
+body:not(.auth-mode) .app{padding-top:64px!important;min-height:100dvh}
+body:not(.auth-mode) .app main>header{display:none!important}
+body:not(.auth-mode) .app aside{position:fixed!important;left:0!important;top:64px!important;bottom:0!important;width:min(290px,85vw)!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;z-index:1050;transform:translateX(-105%);transition:transform .2s ease;box-sizing:border-box}
+body:not(.auth-mode).menu-open .app aside{display:block!important;transform:translateX(0)!important}
+body:not(.auth-mode) .app main{margin-left:0!important;width:100%!important;min-width:0!important}
+.menu-backdrop{display:none;position:fixed;inset:64px 0 0;background:rgba(4,12,35,.4);z-index:1040}
+body.menu-open .menu-backdrop{display:block}
+#view-mais[hidden],.menu-backdrop[hidden]{display:none!important}
+.mais-title{font-size:clamp(27px,4vw,38px);color:#142453;margin:8px 0 24px}
+.mais-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mais-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:15px;min-height:112px;padding:20px;border:1px solid #dce2f0;border-radius:20px;background:#fff;color:#142453;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.mais-card .ow-icon{width:28px;height:28px}
+.mais-card:hover,.mais-card:focus-visible{background:#eef2fa;outline-color:#172b73}
+@media(min-width:768px){.mais-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:767px){body:not(.auth-mode) .app aside{bottom:70px!important}body:not(.auth-mode) .app main{padding-bottom:100px!important}.mais-grid{gap:10px}.mais-card{padding:16px;min-height:108px}.menu-backdrop{bottom:70px}}
