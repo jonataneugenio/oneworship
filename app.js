@@ -158,7 +158,7 @@
     }
     renderNavigation();
     // 0.6.4: telefone e senha, sem criar usuarios ou solicitar SMS.
-    let loginMethod = 'email';
+    let loginMethod = 'phone';
     function setLoginMethod(method) {
       loginMethod = method;
       $('login-email-field').hidden = method !== 'email';

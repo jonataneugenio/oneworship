@@ -21,3 +21,12 @@ C. Verificacao local: sintaxe JS, estrutura do ZIP, elementos do formulario, cam
 - O teste de telefone com credenciais reais depende de conta existente e configuracao do projeto; reservado para homologacao.
 - Validacao do numero e de menus no navegador nao substitui autorizacao no servidor e RLS.
 - Os testes de lider/integrante, varios ministerios e duplicidade de cadastro permanecem pendentes.
+
+## Ajuste solicitado: telefone como padrao
+O login abre na aba Telefone. E-mail continua disponivel como alternativa para administradores. A interface nao restringe e-mail por perfil: essa regra exigiria verificacao no servidor, nao apenas ocultar um botao.
+
+## Teste de autenticacao real
+1. No Supabase Dashboard > Authentication > Users, crie uma conta de teste com telefone no formato +55DDDNÚMERO e senha forte, se o seu projeto permitir. Marque o telefone como confirmado apenas para uma conta de teste sob seu controle.
+2. Copie o UUID dessa conta. Para entrar no painel OneWorship, ela tambem precisa ter perfil e vinculo ativo no ministerio.
+3. Antes de executar qualquer SQL de vinculacao, confira a estrutura real das tabelas; o arquivo SQL do pacote contem consultas somente de leitura para diagnostico.
+4. Nao insira senhas em SQL, nem crie registros diretamente em auth.users.
