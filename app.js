@@ -98,7 +98,6 @@
     $('role-label').textContent = row.permissao === 'administrador' ? 'Administrador' : row.permissao === 'lider' ? 'Líder' : 'Integrante';
     $('ministry').textContent = ministryNames.get(id) + ' · ' + row.permissao;
     $('member-list').replaceChildren();
-    cachedMembers = []; renderMembers();
     $('member-count').textContent = '0';
     $('members-area').hidden = currentRole !== 'gestor';
     $('no-member-access').hidden = currentRole === 'gestor';
@@ -110,60 +109,31 @@
     try { await activateMinistry(event.target.value); }
     finally { if (currentUserId) $('dashboard').hidden = false; }
   });
-    let cachedMembers = [];
-    function renderMembers() {
-      const term = $('member-search').value.trim().toLocaleLowerCase('pt-BR');
-      const rows = cachedMembers.filter(m => [m.nome, m.funcao, m.telefone].some(v => String(v || '').toLocaleLowerCase('pt-BR').includes(term)));
-      const list = $('member-list'); list.replaceChildren();
-      $('member-list-count').textContent = `${cachedMembers.length} ${cachedMembers.length === 1 ? 'integrante' : 'integrantes'}`;
-      $('member-empty').hidden = rows.length > 0;
-      $('member-empty').textContent = cachedMembers.length ? 'Nenhum integrante corresponde à pesquisa.' : 'Nenhum integrante cadastrado.';
-      for (const member of rows) {
-        const tr = document.createElement('tr');
-        for (const [text,cls] of [[member.nome,'ow-member-name'],[member.funcao || 'Não informada',''],[member.telefone || 'Não informado',''],['Cadastrado','ow-status-cell']]) {
-          const td=document.createElement('td'); td.textContent=text; if(cls) td.className=cls; tr.append(td);
-        }
-        list.append(tr);
-      }
+  async function loadMembers() {
+    if (!activeMinistry) return;
+    const result = await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id', activeMinistry).order('nome');
+    const list = $('member-list'); list.replaceChildren();
+    if (result.error) { status('Não foi possível carregar os integrantes. Verifique se executou o SQL de cadastro.'); return; }
+    $('member-count').textContent = String((result.data || []).length);
+    if (!result.data?.length) { const li = document.createElement('li'); li.textContent = 'Nenhum integrante cadastrado.'; list.append(li); return; }
+    for (const member of result.data) {
+      const li = document.createElement('li');
+      li.textContent = [member.nome, member.funcao, member.email, member.telefone].filter(Boolean).join(' · ');
+      list.append(li);
     }
-    $('member-search').addEventListener('input', renderMembers);
-    async function loadMembers() {
-      if (!activeMinistry) return;
-      const result = await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id',activeMinistry).order('nome');
-      if (result.error) { status('Não foi possível carregar os integrantes.'); return; }
-      cachedMembers = result.data || [];
-      $('member-count').textContent = String(cachedMembers.length);
-      renderMembers();
-    }
-    let lastModalFocus = null;
-    function closeCredential() {
-      $('credential-modal').hidden = true;
-      $('new-password').textContent = '';
-      $('credential-name').textContent = '';
-      $('credential-phone').textContent = '';
-      if (lastModalFocus?.isConnected) lastModalFocus.focus();
-    }
-    $('hide-credential').addEventListener('click', closeCredential);
-    $('copy-credential').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText($('new-password').textContent); status('Senha copiada. Entregue-a em particular.'); }
-      catch { status('Não foi possível copiar. Selecione a senha manualmente.'); }
-    });
-    $('credential-modal').addEventListener('keydown', event => {
-      if (event.key === 'Escape') { event.preventDefault(); closeCredential(); }
-      if (event.key === 'Tab') {
-        const controls = [$('copy-credential'),$('hide-credential')];
-        const idx=controls.indexOf(document.activeElement);
-        if (event.shiftKey && idx <= 0) { event.preventDefault(); controls[1].focus(); }
-        else if (!event.shiftKey && idx === 1) { event.preventDefault(); controls[0].focus(); }
-      }
-    });
+  }
+  $('hide-credential').addEventListener('click', () => {
+    $('new-credential').hidden = true;
+    $('new-password').textContent = '';
+  });
   $('member-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!activeMinistry || currentRole !== 'gestor') { status('Você não possui permissão de cadastro.'); return; }
     const button = $('member-save');
     if (button.disabled) return;
     button.disabled = true;
-    closeCredential();
+    $('new-credential').hidden = true;
+    $('new-password').textContent = '';
     try {
       const nome = $('member-name').value.trim();
       const telefone = brazilianPhone($('member-phone').value);
@@ -175,19 +145,14 @@
       });
       if (error || !data?.ok) { status(data?.message || 'Não foi possível criar a conta. Verifique a função de servidor.'); return; }
       $('member-form').reset();
-      $('credential-name').textContent = nome;
-      $('credential-phone').textContent = telefone;
       $('new-password').textContent = data.senha_inicial;
-      lastModalFocus = button;
-      $('credential-modal').hidden = false;
-      $('hide-credential').focus();
+      $('new-credential').hidden = false;
       status('Conta do integrante criada com sucesso.');
       await loadMembers();
     } catch (_) { status('Falha ao cadastrar integrante. Tente novamente.'); }
     finally { button.disabled = false; }
   });
   function setView(view) {
-    if (!$('credential-modal').hidden) closeCredential();
       status('');
       const allowed = menus[currentRole === 'integrante' ? 'integrante' : 'gestor'].some(([id]) => id === view);
     if (!allowed) view = 'inicio';
