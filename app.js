@@ -140,6 +140,39 @@
     try { await activateMinistry(event.target.value); }
     finally { if (currentUserId) $('dashboard').hidden = false; }
   });
+  // Recuperacao: interface isolada, sem alterar o fluxo de login.
+  let recoveryBusy=false;
+  let recoverySecret='';
+  const recoveryDialog=document.createElement('dialog');
+  recoveryDialog.id='ow-recovery-dialog';
+  recoveryDialog.innerHTML=`<div class="ow-recovery-body"><h3>Nova senha temporária</h3><p id="ow-recovery-person"></p><p class="muted-note">Entregue a senha pessoalmente. Ela será exibida somente nesta janela.</p><code id="ow-recovery-secret"></code><div class="ow-recovery-actions"><button type="button" class="secondary" id="ow-recovery-copy">Copiar senha</button><button type="button" class="primary" id="ow-recovery-close">Concluir</button></div></div>`;
+  document.body.append(recoveryDialog);
+  const clearRecovery=()=>{recoverySecret='';$('ow-recovery-secret').textContent='';$('ow-recovery-person').textContent='';};
+  $('ow-recovery-close').addEventListener('click',()=>recoveryDialog.close());
+  recoveryDialog.addEventListener('close',clearRecovery);
+  $('ow-recovery-copy').addEventListener('click',async()=>{
+    if(!recoverySecret)return;
+    try{await navigator.clipboard.writeText(recoverySecret);status('Senha copiada. Entregue pessoalmente.');}
+    catch{status('Não foi possível copiar. Selecione a senha na janela.');}
+  });
+  async function recoverMember(member,button){
+    const membership=ministryRows.find(r=>r.ministerio_id===activeMinistry);
+    if(membership?.permissao!=='administrador'||recoveryBusy)return;
+    if(!member.telefone){status('Integrante sem telefone cadastrado.');return;}
+    if(!window.confirm(`Gerar nova senha para ${member.nome}? A senha atual deixará de funcionar.`))return;
+    recoveryBusy=true;button.disabled=true;
+    try{
+      const {data,error}=await client.functions.invoke('reemitir-senha',{body:{telefone:member.telefone}});
+      if(error||!data?.ok||typeof data.senha_temporaria!=='string'){
+        status(data?.message||'Não foi possível reemitir a senha. Consulte os logs [OW_DIAG].');return;
+      }
+      recoverySecret=data.senha_temporaria;
+      $('ow-recovery-person').textContent=member.nome;
+      $('ow-recovery-secret').textContent=recoverySecret;
+      recoveryDialog.showModal();
+    }catch{status('Erro ao solicitar recuperação. Consulte os logs.');}
+    finally{recoveryBusy=false;button.disabled=false;}
+  }
   async function loadMembers() {
     if (!activeMinistry) return;
     const result = await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id', activeMinistry).order('nome');
@@ -150,6 +183,12 @@
     for (const member of result.data) {
       const li = document.createElement('li');
       li.textContent = [member.nome, member.funcao, member.email, member.telefone].filter(Boolean).join(' · ');
+      const membership=ministryRows.find(r=>r.ministerio_id===activeMinistry);
+      if(membership?.permissao==='administrador' && member.telefone){
+        const btn=document.createElement('button');btn.type='button';btn.className='secondary ow-reset-button';
+        btn.textContent='Gerar nova senha';btn.setAttribute('aria-label',`Gerar nova senha para ${member.nome}`);
+        btn.addEventListener('click',()=>recoverMember(member,btn));li.append(btn);
+      }
       list.append(li);
     }
   }

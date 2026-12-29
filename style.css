@@ -67,3 +67,11 @@ body.auth-mode .mobiletop,body.auth-mode .bottomnav,body.auth-mode .mobile-more{
 .credential-box code{display:inline-block;font-size:19px;font-weight:800;margin:10px 0;user-select:all}
 
 .ow-password-overlay:not([hidden]){position:fixed;inset:0;background:#071b38db;z-index:90000;display:grid;place-items:center;padding:20px}.ow-password-card{width:min(440px,100%);background:#fff;color:#102448;border-radius:20px;padding:28px;box-shadow:0 20px 60px #0005}.ow-password-card form{display:grid;gap:14px}.ow-password-card label{display:grid;gap:6px}.ow-password-card input{width:100%;padding:12px;border:1px solid #a9bad0;border-radius:9px}.ow-password-card button{margin-top:12px;padding:12px 18px;border-radius:10px;cursor:pointer}
+
+/* Recuperacao administrativa 0.6.6 */
+.ow-reset-button{display:inline-block;margin:8px 0 0 12px;font-size:12px;padding:8px 12px}
+#ow-recovery-dialog{width:min(440px,calc(100vw - 32px));border:1px solid #dce5ee;border-radius:18px;padding:0;box-shadow:0 20px 70px #0a1d3855;color:#10264a}
+#ow-recovery-dialog::backdrop{background:#071b3d99}
+.ow-recovery-body{padding:24px}.ow-recovery-body h3{margin-top:0}
+#ow-recovery-secret{display:block;padding:14px;background:#eef5f7;border-radius:10px;overflow-wrap:anywhere;user-select:all;font-size:17px}
+.ow-recovery-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
