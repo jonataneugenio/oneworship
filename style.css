@@ -96,3 +96,41 @@ body.menu-open .menu-backdrop{display:block}
 
 /* 0.6.9: acoes de gerenciamento */
 .ow-member-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.ow-member-actions button{font-size:12px;padding:7px 10px}
+
+/* OneWorship 0.6.9 - Diretorio de integrantes, revisao visual */
+#view-integrantes{max-width:1180px;margin:0 auto;padding:10px 0 40px}
+#view-integrantes #members-area{display:flex;flex-direction:column;gap:18px}
+.ow-directory-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:12px 0 0}
+.ow-kicker{font-size:10px;letter-spacing:1.7px;font-weight:800;color:#b58b49}
+.ow-directory-heading h1{font-size:clamp(30px,4vw,42px);letter-spacing:-1.4px;color:#10204c;margin:6px 0 5px}
+.ow-directory-heading p{font-size:14px;color:#687692;margin:0;line-height:1.5}
+.ow-add-member{min-height:46px;white-space:nowrap;padding:12px 19px;font-weight:750;border-radius:12px}
+.ow-directory-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ow-stat{border-radius:18px;background:linear-gradient(135deg,#fff,#f9faff);border:1px solid #e2e8f3;padding:20px 22px;box-shadow:0 8px 25px #17245b08;display:flex;flex-direction:column;gap:6px}
+.ow-stat span{font-size:12px;color:#67738e;font-weight:700}.ow-stat strong{font-size:29px;line-height:1.2;color:#13265e}.ow-stat small{font-size:11px;color:#8993aa}
+#view-integrantes .ow-directory-card{padding:23px;border-radius:20px;background:white;box-shadow:0 12px 35px #1624520c}
+.ow-directory-card h3{font-size:19px!important;margin-bottom:18px!important}
+.ow-directory-toolbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:14px}
+.ow-search-wrap{flex:1 1 260px}.ow-sort-wrap{flex:0 1 170px}
+.ow-directory-toolbar label{font-size:12px;margin:0 0 7px;color:#53627e}
+.ow-directory-toolbar input,.ow-directory-toolbar select{width:100%;min-height:46px;border:1px solid #d5ddec;border-radius:11px;padding:10px 13px;background:#f9faff;color:#17265d}
+.ow-results{font-size:12px;color:#7b86a0;margin:0 0 10px}
+#member-list{list-style:none;padding:0;margin:0}
+#member-list .ow-person{display:flex;align-items:center;gap:15px;padding:17px 5px;border-bottom:1px solid #edf0f6;min-height:90px;position:relative}
+#member-list .ow-person:last-child{border-bottom:0}
+.ow-avatar{display:grid;place-items:center;flex:0 0 46px;height:46px;border-radius:15px;background:linear-gradient(145deg,#dce6ff,#b3c8f5);color:#183475;font-size:14px;font-weight:800;box-shadow:inset 0 0 0 1px #b7c9ee}
+.ow-person-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.ow-person-info strong{font-size:14px;color:#14234b;overflow-wrap:anywhere}.ow-role-line{font-size:12px;color:#4f6190}.ow-person-info small{font-size:11px;color:#8290aa;overflow-wrap:anywhere}
+.ow-actions-menu{position:relative;flex-shrink:0}.ow-actions-menu summary{list-style:none;cursor:pointer;border:1px solid #dce3f1;border-radius:11px;background:#f2f5fb;color:#182d6c;font-size:12px;font-weight:700;padding:11px 15px;min-width:76px;text-align:center}
+.ow-actions-menu summary::-webkit-details-marker{display:none}.ow-actions-menu summary:after{content:'  ⋮';font-size:15px}
+.ow-actions-panel{position:absolute;right:0;top:calc(100% + 6px);width:220px;max-height:310px;overflow:auto;z-index:60;padding:7px;border-radius:13px;background:#fff;border:1px solid #e1e7f1;box-shadow:0 15px 35px #0d1b4350;display:flex;flex-direction:column;gap:2px}
+.ow-actions-panel button{width:100%;text-align:left;background:transparent;color:#24345d;padding:10px 12px;border-radius:8px;font-size:12px}.ow-actions-panel button:hover,.ow-actions-panel button:focus-visible{background:#eef2fa}.ow-actions-panel .ow-danger{color:#9b3038}
+.ow-empty{padding:30px 10px!important;text-align:center;color:#73809b}
+.ow-member-dialog{width:min(650px,calc(100vw - 26px));max-height:min(88dvh,820px);overflow:auto;border:0;border-radius:22px;padding:0;background:#fff;box-shadow:0 25px 70px #07163e55;color:#14234b}
+.ow-member-dialog::backdrop{background:#08163c99;backdrop-filter:blur(3px)}
+.ow-dialog-head{display:flex;justify-content:space-between;align-items:center;padding:22px 24px 0;gap:12px}.ow-dialog-head h2{margin:5px 0 0;font-size:23px}.ow-dialog-head button{font-size:12px}
+.ow-member-dialog .ow-form-card{margin:0!important;border:0!important;box-shadow:none!important;padding:18px 24px 28px!important;background:white!important}
+.ow-member-dialog .ow-form-card h3{display:none}.ow-member-dialog .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ow-member-dialog .form-actions button{width:100%;min-height:46px}
+.ow-actions-menu summary:focus-visible,.ow-add-member:focus-visible{outline:3px solid #d5a35d;outline-offset:3px}
+@media(max-width:680px){.ow-directory-heading{align-items:stretch;flex-direction:column}.ow-add-member{width:100%}.ow-directory-stats{grid-template-columns:1fr 1fr;gap:9px}.ow-stat{padding:14px}.ow-stat strong{font-size:23px}.ow-stat small{font-size:10px}.ow-stat-hint strong{font-size:21px}#view-integrantes .ow-directory-card{padding:17px}.ow-search-wrap,.ow-sort-wrap{flex:1 1 100%}#member-list .ow-person{gap:10px;align-items:flex-start}.ow-avatar{flex-basis:40px;height:40px;border-radius:12px}.ow-actions-menu summary{padding:9px;min-width:65px}.ow-actions-panel{width:min(220px,75vw)}.ow-member-dialog .form-grid{grid-template-columns:1fr}.ow-member-dialog .form-grid .wide{grid-column:auto}.ow-dialog-head{padding:18px 18px 0}.ow-member-dialog .ow-form-card{padding:14px 18px 22px!important}}

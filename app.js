@@ -229,34 +229,82 @@
       }catch(_){status('Falha de conexão ao gerenciar integrante.');}
       finally{manageBusy=false;button.disabled=false;}
     }
-  async function loadMembers() {
-    if (!activeMinistry) return;
-    const result = await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id', activeMinistry).order('nome');
-    const list = $('member-list'); list.replaceChildren();
-    if (result.error) { status('Não foi possível carregar os integrantes. Verifique se executou o SQL de cadastro.'); return; }
-    $('member-count').textContent = String((result.data || []).length);
-    if (!result.data?.length) { const li = document.createElement('li'); li.textContent = 'Nenhum integrante cadastrado.'; list.append(li); return; }
-    for (const member of result.data) {
-      const li = document.createElement('li');
-      li.textContent = [member.nome, member.funcao, member.email, member.telefone].filter(Boolean).join(' · ');
-      const membership=ministryRows.find(r=>r.ministerio_id===activeMinistry);
-      if(membership?.permissao==='administrador' && member.telefone){
-        const btn=document.createElement('button');btn.type='button';btn.className='secondary ow-reset-button';
-        btn.textContent='Gerar nova senha';btn.setAttribute('aria-label',`Gerar nova senha para ${member.nome}`);
-        btn.addEventListener('click',()=>recoverMember(member,btn));li.append(btn);
+  // Diretório 0.6.9: lista primeiro, cadastro somente sob demanda.
+  const membersArea=$('members-area');
+  const memberFormCard=membersArea.querySelector('.card');
+  const memberDirectoryCard=membersArea.querySelectorAll('.card')[1];
+  memberFormCard.classList.add('ow-form-card');
+  memberDirectoryCard.classList.add('ow-directory-card');
+  const directoryHeader=document.createElement('div');directoryHeader.className='ow-directory-heading';
+  directoryHeader.innerHTML='<div><span class="ow-kicker">GESTÃO DO MINISTÉRIO</span><h1>Integrantes</h1><p>Organize sua equipe, encontre pessoas e gerencie os acessos.</p></div>';
+  const addMember=document.createElement('button');addMember.type='button';addMember.className='primary ow-add-member';addMember.textContent='+ Novo integrante';
+  directoryHeader.append(addMember);
+  membersArea.prepend(directoryHeader);
+  const overview=document.createElement('div');overview.className='ow-directory-stats';
+  overview.innerHTML='<div class="ow-stat"><span>Cadastros no ministério</span><strong id="ow-total-members">0</strong><small>Registros disponíveis</small></div><div class="ow-stat ow-stat-hint"><span>Gerenciamento</span><strong>Equipe</strong><small>Editar, liderar e gerenciar acessos</small></div>';
+  directoryHeader.after(overview);
+  const directoryToolbar=document.createElement('div');directoryToolbar.className='ow-directory-toolbar';
+  directoryToolbar.innerHTML='<div class="ow-search-wrap"><label for="ow-member-search">Buscar integrantes</label><input id="ow-member-search" type="search" placeholder="Nome, função, telefone ou e-mail" autocomplete="off"></div><div class="ow-sort-wrap"><label for="ow-member-sort">Ordenar</label><select id="ow-member-sort"><option value="az">Nome A–Z</option><option value="za">Nome Z–A</option></select></div>';
+  memberDirectoryCard.prepend(directoryToolbar);
+  const results=document.createElement('p');results.className='ow-results';results.id='ow-member-results';results.setAttribute('aria-live','polite');directoryToolbar.after(results);
+  const dirTitle=memberDirectoryCard.querySelector('h3');if(dirTitle)dirTitle.textContent='Pessoas do ministério';
+  const memberDialog=document.createElement('dialog');memberDialog.id='ow-member-dialog';memberDialog.className='ow-member-dialog';
+  const dialogHead=document.createElement('div');dialogHead.className='ow-dialog-head';dialogHead.innerHTML='<div><span class="ow-kicker">CADASTRO</span><h2>Novo integrante</h2></div>';
+  const closeMember=document.createElement('button');closeMember.type='button';closeMember.className='secondary';closeMember.textContent='Fechar';dialogHead.append(closeMember);
+  memberDialog.append(dialogHead,memberFormCard);document.body.append(memberDialog);
+  addMember.addEventListener('click',()=>{if(!memberDialog.open){memberDialog.showModal();$('member-name').focus();}});
+  closeMember.addEventListener('click',()=>{if(!$('new-credential').hidden){$('new-credential').hidden=true;$('new-password').textContent='';}memberDialog.close();});
+  memberDialog.addEventListener('click',ev=>{if(ev.target===memberDialog && $('new-credential').hidden)memberDialog.close();});
+  memberDialog.addEventListener('cancel',ev=>{if(!$('new-credential').hidden){ev.preventDefault();status('Conclua a entrega da senha antes de fechar.');}});
+  let directoryRows=[];
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function renderMemberDirectory(){
+    const query=norm($('ow-member-search').value.trim());
+    const filtered=directoryRows.filter(m=>norm([m.nome,m.funcao,m.email,m.telefone].join(' ')).includes(query));
+    filtered.sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR')*($('ow-member-sort').value==='za'?-1:1));
+    const list=$('member-list');list.replaceChildren();
+    $('ow-member-results').textContent=`${filtered.length} de ${directoryRows.length} integrante(s) exibido(s)`;
+    if(!filtered.length){const li=document.createElement('li');li.className='ow-empty';li.textContent=directoryRows.length?'Nenhum integrante corresponde à busca.':'Nenhum integrante cadastrado ainda.';list.append(li);return;}
+    const actor=ministryRows.find(r=>r.ministerio_id===activeMinistry);
+    for(const member of filtered){
+      const li=document.createElement('li');li.className='ow-person';
+      const avatar=document.createElement('span');avatar.className='ow-avatar';avatar.setAttribute('aria-hidden','true');avatar.textContent=String(member.nome||'?').split(/\s+/).slice(0,2).map(v=>v[0]||'').join('').toUpperCase();
+      const details=document.createElement('div');details.className='ow-person-info';
+      const name=document.createElement('strong');name.textContent=member.nome||'Sem nome';
+      const role=document.createElement('span');role.className='ow-role-line';role.textContent=member.funcao||'Função não informada';
+      const contact=document.createElement('small');contact.textContent=[member.telefone,member.email].filter(Boolean).join(' · ');
+      details.append(name,role,contact);li.append(avatar,details);
+      if(actor?.permissao==='administrador'&&member.telefone){
+        const actions=document.createElement('details');actions.className='ow-actions-menu';
+        const summary=document.createElement('summary');summary.textContent='Ações';summary.setAttribute('aria-label',`Ações para ${member.nome}`);actions.append(summary);
+        const panel=document.createElement('div');panel.className='ow-actions-panel';
+        const make=(label,action,kind='')=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(kind)b.className=kind;b.addEventListener('click',()=>{actions.open=false;action(b);});panel.append(b);};
+        make('Editar cadastro',b=>manageMember(member,'editar',b));
+        make('Gerar nova senha',b=>recoverMember(member,b));
+        make('Tornar líder',b=>manageMember(member,'promover_lider',b));
+        make('Remover liderança',b=>manageMember(member,'remover_lider',b));
+        make('Desativar acesso',b=>manageMember(member,'desativar',b));
+        make('Reativar acesso',b=>manageMember(member,'reativar',b));
+        make('Arquivar vínculo',b=>manageMember(member,'excluir',b),'ow-danger');
+        actions.append(panel);li.append(actions);
       }
-        // 0.6.9: ações apenas para administrador; o servidor valida novamente.
-        const actor=ministryRows.find(r=>r.ministerio_id===activeMinistry);
-        if(actor?.permissao==='administrador' && member.telefone){
-          const actions=document.createElement('div');actions.className='ow-member-actions';
-          const make=(label,action)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.addEventListener('click',()=>manageMember(member,action,b));actions.append(b);};
-          make('Editar','editar');make('Tornar líder','promover_lider');make('Remover liderança','remover_lider');
-          make('Desativar','desativar');make('Reativar','reativar');make('Arquivar vínculo','excluir');
-          li.append(actions);
-        }
-        list.append(li);
-      }
+      list.append(li);
     }
+  }
+  $('ow-member-search').addEventListener('input',renderMemberDirectory);
+  $('ow-member-sort').addEventListener('change',renderMemberDirectory);
+  document.addEventListener('click',ev=>{document.querySelectorAll('.ow-actions-menu[open]').forEach(d=>{if(!d.contains(ev.target))d.open=false;});});
+  async function loadMembers() {
+    if(!activeMinistry)return;
+    const ministryAtStart=activeMinistry;
+    const result=await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id',ministryAtStart).order('nome');
+    if(ministryAtStart!==activeMinistry)return;
+    if(result.error){directoryRows=[];renderMemberDirectory();status('Não foi possível carregar integrantes.');return;}
+    directoryRows=result.data||[];
+    $('member-count').textContent=String(directoryRows.length);
+    $('ow-total-members').textContent=String(directoryRows.length);
+    renderMemberDirectory();
+  }
   $('hide-credential').addEventListener('click', () => {
     $('new-credential').hidden = true;
     $('new-password').textContent = '';
