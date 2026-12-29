@@ -11,10 +11,10 @@
   }
   const client = window.supabase.createClient(config.url, config.publishableKey);
   let activeMinistry = null;
-  const showLoggedOut = () => { activeMinistry = null; $('members-area').hidden = true; $('login-section').hidden = false; $('dashboard').hidden = true; $('password').value = ''; };
+  const showLoggedOut = () => { activeMinistry = null; $('members-area').hidden = true; $('login-section').hidden = false; $('dashboard').hidden = true; $('logout').hidden = true; $('access-pill').textContent = 'Acesso protegido'; $('password').value = ''; };
   async function showLoggedIn(user) {
     $('login-section').hidden = true;
-    $('dashboard').hidden = false;
+    $('dashboard').hidden = false; $('logout').hidden = false; $('access-pill').textContent = 'Usuário autenticado';
     $('greeting').textContent = 'Conta: ' + (user.email || 'Usuário autenticado');
     $('ministry').textContent = 'Consultando ministérios...';
     const [profile, memberships] = await Promise.all([
@@ -30,7 +30,7 @@
     if (ministries.error) { $('ministry').textContent = 'Não foi possível consultar os ministérios.'; status('Login realizado.'); return; }
     const names = new Map((ministries.data || []).map((m) => [m.id, m.nome]));
     activeMinistry = rows.find((row) => row.permissao === 'administrador')?.ministerio_id || null;
-    $('members-area').hidden = !activeMinistry;
+    $('members-area').hidden = !activeMinistry; $('no-member-access').hidden = !!activeMinistry;
     if (activeMinistry) await loadMembers();
     $('ministry').textContent = rows.map((row) => `${names.get(row.ministerio_id) || 'Ministério'} · ${row.permissao}`).join(' | ');
     status('Login realizado.');
@@ -40,6 +40,7 @@
     const result = await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id', activeMinistry).order('nome');
     const list = $('member-list'); list.replaceChildren();
     if (result.error) { status('Não foi possível carregar os integrantes. Verifique se executou o SQL de cadastro.'); return; }
+    $('member-count').textContent = String((result.data || []).length);
     if (!result.data?.length) { const li = document.createElement('li'); li.textContent = 'Nenhum integrante cadastrado.'; list.append(li); return; }
     for (const member of result.data) {
       const li = document.createElement('li');
@@ -65,6 +66,19 @@
     else { $('member-form').reset(); status('Integrante salvo com sucesso.'); await loadMembers(); }
     button.disabled = false;
   });
+  function setView(view) {
+    $('view-inicio').hidden = view !== 'inicio';
+    $('view-integrantes').hidden = view !== 'integrantes';
+    $('title').textContent = view === 'integrantes' ? 'Integrantes' : 'Painel';
+    document.querySelectorAll('[data-view]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.view === view);
+    });
+  }
+  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+    if ($('dashboard').hidden) return;
+    setView(b.dataset.view);
+  }));
+  setView('inicio');
   $('login-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = $('login-form').querySelector('button'); button.disabled = true;
