@@ -1,7 +1,7 @@
-# OneWorship v0.5.0
+# OneWorship v0.6.0
 
-Identidade ADVEC Music Cataguases no painel e OneWorship como plataforma.
+Identidade ADVEC Music Cataguases. Menus distintos por permissão, Bootstrap Icons, sino superior, painel de integrante e administrativo, layout móvel.
 
-Publique index.html, style.css, app.js e README.md na raiz do GitHub Pages. Preserve seu config.js existente e não execute SQL novamente.
+Atualize index.html, style.css, app.js e README.md no GitHub. **Preserve config.js** e não execute SQL novamente.
 
-A versão aparece no rodapé. Login e cadastro continuam conectados ao Supabase; cultos, hinos e pendências são apenas áreas visuais em desenvolvimento.
+Os módulos de cultos, ensaios, hinos, repertórios, disponibilidade, calendário, sugestões e notificações ainda são telas de apresentação, sem dados fictícios. O cadastro de integrantes continua limitado aos administradores autorizados.
