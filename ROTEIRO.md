@@ -1,4 +1,4 @@
-# OneWorship | Plano mestre de desenvolvimento
+# OneWorship | Roteiro de desenvolvimento
 
 **Versão:** 2.0  
 **Frase:** Uma plataforma, um ministério, um propósito.  
