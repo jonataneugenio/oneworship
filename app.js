@@ -150,10 +150,44 @@
   const clearRecovery=()=>{recoverySecret='';$('ow-recovery-secret').textContent='';$('ow-recovery-person').textContent='';};
   $('ow-recovery-close').addEventListener('click',()=>recoveryDialog.close());
   recoveryDialog.addEventListener('close',clearRecovery);
-  $('ow-recovery-copy').addEventListener('click',async()=>{
-    if(!recoverySecret)return;
-    try{await navigator.clipboard.writeText(recoverySecret);status('Senha copiada. Entregue pessoalmente.');}
-    catch{status('Não foi possível copiar. Selecione a senha na janela.');}
+  $('ow-recovery-copy').addEventListener('click', async () => {
+    if (!recoverySecret) { status('Nenhuma senha disponível para copiar.'); return; }
+    const button = $('ow-recovery-copy');
+    button.disabled = true;
+    let copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(recoverySecret);
+        copied = true;
+      }
+    } catch (_) { /* Tentar método alternativo abaixo. */ }
+    if (!copied) {
+      const input = document.createElement('textarea');
+      input.value = recoverySecret;
+      input.setAttribute('readonly', '');
+      input.setAttribute('aria-hidden', 'true');
+      Object.assign(input.style, {position:'fixed',left:'-9999px',top:'0',opacity:'0'});
+      recoveryDialog.appendChild(input);
+      try {
+        input.focus();
+        input.select();
+        copied = document.execCommand('copy');
+      } catch (_) { copied = false; }
+      finally { input.remove(); }
+    }
+    if (copied) {
+      button.textContent = 'Copiado!';
+      status('Senha copiada. Entregue pessoalmente.');
+      setTimeout(() => { if (button.isConnected) button.textContent = 'Copiar senha'; }, 2000);
+    } else {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents($('ow-recovery-secret'));
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      status('Cópia automática indisponível. Senha selecionada para copiar manualmente.');
+    }
+    button.disabled = false;
   });
   async function recoverMember(member,button){
     const membership=ministryRows.find(r=>r.ministerio_id===activeMinistry);
