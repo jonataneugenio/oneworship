@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const APP_VERSION = '0.6.5';
+  const APP_VERSION = '0.6.6';
   const $ = (id) => document.getElementById(id);
   const config = window.ONEWORSHIP_CONFIG || {};
   // Toast fora do layout do painel, independente do cache de style.css.
@@ -53,7 +53,38 @@
   document.querySelectorAll('.bell-button').forEach(b=>b.addEventListener('click',()=>setView('notificacoes')));
 
   const showLoggedOut = () => { ministryRows = []; ministryNames = new Map(); currentUserId = null; $('ministry-selector').hidden = true; $('ministry-selector').replaceChildren(); $('member-list').replaceChildren(); $('member-count').textContent='0'; $('greeting').textContent='Olá!'; $('ministry').textContent=''; document.body.classList.add('auth-mode'); activeMinistry = null; $('members-area').hidden = true; $('login-section').hidden = false; $('dashboard').hidden = true; $('logout').hidden = true; $('role-label').textContent = 'Acesso protegido'; $('password').value = ''; currentRole='integrante'; document.body.classList.remove('menu-open'); };
+  async function owPrimeiroAcesso() {
+    const { data: session } = await client.auth.getSession();
+    if (!session.session) return false;
+    const result = await client.functions.invoke('primeiro-acesso', {body:{acao:'estado'}});
+    if(result.error || !result.data || typeof result.data.pendente !== 'boolean') {
+      status('Não foi possível verificar o primeiro acesso.'); return true;
+    }
+    const modal = $('ow-password-gate');
+    if(!result.data.pendente) {modal.hidden=true; return false;}
+    modal.hidden=false;
+    $('ow-password-expired').hidden=!result.data.expirada;
+    $('ow-password-form').hidden=!!result.data.expirada;
+    return true;
+  }
+  $('ow-password-form').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const nova=$('ow-new-password').value;
+    if(nova!==$('ow-confirm-password').value) {status('As senhas não conferem.'); return;}
+    const button=$('ow-password-form').querySelector('button'); button.disabled=true;
+    try {
+      const response=await client.functions.invoke('primeiro-acesso',{body:{acao:'trocar',nova_senha:nova}});
+      if(response.error || !response.data?.ok) {status(response.data?.message||'Não foi possível alterar a senha.');return;}
+      $('ow-new-password').value=''; $('ow-confirm-password').value='';
+      $('ow-password-gate').hidden=true;
+      const {data}=await client.auth.getUser();
+      if(data.user) await showLoggedIn(data.user);
+      status('Senha pessoal definida com sucesso.');
+    } finally {button.disabled=false;}
+  });
+  $('ow-password-logout').addEventListener('click',async()=>{await client.auth.signOut();$('ow-password-gate').hidden=true;showLoggedOut();});
   async function showLoggedIn(user) {
+    if(await owPrimeiroAcesso()) { $('dashboard').hidden=true; $('login-section').hidden=true; return; }
     document.body.classList.remove('auth-mode');
     $('login-section').hidden = true;
     $('dashboard').hidden = true; $('logout').hidden = true; $('role-label').textContent = 'Verificando...';
