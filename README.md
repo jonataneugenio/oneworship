@@ -1,17 +1,28 @@
-# OneWorship 0.6.3 - Etapa B (candidata)
-- Ministério ativo selecionado entre vínculos retornados pelo Supabase.
-- Perfil e menus recalculados conforme o vínculo selecionado.
-- Líder com acesso ao formulário de pré-cadastro na interface; operações dependem das políticas RLS existentes.
-- Sem mudanças de banco, sem SQL e sem inclusão do config.js.
-- Testes reais de administrador, líder, integrante, troca de ministério e RLS ainda pendentes.
-- Substitua os três arquivos juntos apenas em ambiente de teste; mantenha backup da versão aprovada.
+# OneWorship 0.6.3 - Candidata consolidada (Etapa D)
 
+Base: 0.6.2, com as correcoes incrementais A, B e C. Esta e uma candidata para homologacao, nao uma versao definitivamente aprovada.
 
-## Etapa C (candidata)
-- Mensagens de sucesso e erro aparecem como pop-up temporario por 4 segundos.
-- Avisos de processamento permanecem ate o fim da operacao.
-- Protecao contra duplo clique no login e no envio do formulario.
-- Nao altera o banco. A prevencao robusta de duplicidade requer restricoes no banco e sera avaliada separadamente.
-- Testes reais de navegador, dispositivo e Supabase pendentes. Preserve config.js.
+## Conteudo
+- index.html: estrutura da interface, referencias de versao e cache.
+- app.js: login existente por e-mail, sessao, menus, ministerio ativo, pre-cadastro e notificacoes temporarias.
+- style.css: visual responsivo.
+- config.js: NAO incluido. Preserve o arquivo atual do servidor.
 
-Correcao C2: toast movido para document.body e posicionado por JS, sem depender de CSS em cache. Avisos sao limpos ao navegar.
+## Historico
+- A: bloqueio do painel ate verificacao de vinculos e limpeza ao sair; testes administrativos relatados como aprovados.
+- B: permissao e ministerio ativo na interface; testes com administrador aprovados, outros perfis ainda pendentes.
+- C: mensagens pop-up por 4 segundos, limpeza na navegacao, protecao contra clique repetido; usuario confirmou funcionamento no computador e celular.
+- D: organizacao do pacote e padronizacao das referencias de versao, sem alteracao de logica funcional.
+
+## Instalacao para teste
+1. Guarde backup da versao que funciona.
+2. Atualize juntos index.html, app.js e style.css.
+3. Nao substitua config.js.
+4. Atualize a pagina e teste login, menus, integrantes, notificacoes e logout.
+5. Se houver problema, restaure o backup.
+
+## Limites conhecidos
+- Sem SQL e sem mudancas de banco nesta entrega.
+- Login por telefone, contas de integrantes, senha temporaria e recuperacao pertencem a versoes futuras.
+- Permissoes de lider/integrante, troca entre multiplos ministerios, RLS e duplicidade de cadastro nao foram homologadas.
+- Testes estaticos nao substituem testes reais no navegador e Supabase.
