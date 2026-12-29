@@ -13,6 +13,9 @@
   const client = window.supabase.createClient(config.url, config.publishableKey);
   let activeMinistry = null;
   let currentRole = 'integrante';
+  let ministryRows = [];
+  let ministryNames = new Map();
+  let currentUserId = null;
   const menus = {
     integrante: [['inicio','Início'],['meus-cultos','Meus Cultos'],['disponibilidade','Disponibilidade'],['sugestoes-hinos','Sugestões de Hinos'],['hinos','Hinos'],['notificacoes','Notificações']],
     gestor: [['inicio','Início'],['painel','Painel Administrativo'],['cultos','Cultos'],['ensaios','Ensaios'],['integrantes','Integrantes'],['hinos','Hinos'],['repertorios','Repertórios'],['disponibilidades','Disponibilidades'],['calendario','Calendário'],['sugestoes','Sugestões'],['notificacoes','Notificações'],['relatorios','Relatórios'],['configuracoes','Configurações']]
@@ -33,7 +36,7 @@
   $('mobile-menu-btn').addEventListener('click',()=>document.body.classList.toggle('menu-open'));
   document.querySelectorAll('.bell-button').forEach(b=>b.addEventListener('click',()=>setView('notificacoes')));
 
-  const showLoggedOut = () => { $('member-list').replaceChildren(); $('member-count').textContent='0'; $('greeting').textContent='Olá!'; $('ministry').textContent=''; document.body.classList.add('auth-mode'); activeMinistry = null; $('members-area').hidden = true; $('login-section').hidden = false; $('dashboard').hidden = true; $('logout').hidden = true; $('role-label').textContent = 'Acesso protegido'; $('password').value = ''; currentRole='integrante'; document.body.classList.remove('menu-open'); };
+  const showLoggedOut = () => { ministryRows = []; ministryNames = new Map(); currentUserId = null; $('ministry-selector').hidden = true; $('ministry-selector').replaceChildren(); $('member-list').replaceChildren(); $('member-count').textContent='0'; $('greeting').textContent='Olá!'; $('ministry').textContent=''; document.body.classList.add('auth-mode'); activeMinistry = null; $('members-area').hidden = true; $('login-section').hidden = false; $('dashboard').hidden = true; $('logout').hidden = true; $('role-label').textContent = 'Acesso protegido'; $('password').value = ''; currentRole='integrante'; document.body.classList.remove('menu-open'); };
   async function showLoggedIn(user) {
     document.body.classList.remove('auth-mode');
     $('login-section').hidden = true;
@@ -51,21 +54,45 @@
     const ids = rows.map((row) => row.ministerio_id);
     const ministries = await client.from('ministerios').select('id,nome').in('id', ids);
     if (ministries.error) { await client.auth.signOut({scope:'local'}); showLoggedOut(); status('Não foi possível validar o ministério.'); return; }
-    const names = new Map((ministries.data || []).map((m) => [m.id, m.nome]));
-    currentRole = rows.some(r => ['administrador','lider'].includes(r.permissao)) ? 'gestor' : 'integrante';
-      const role = rows.some(r => r.permissao === 'administrador') ? 'Administrador' : rows.some(r => r.permissao === 'lider') ? 'Líder' : 'Integrante';
-      $('role-label').textContent = role;
-      activeMinistry = rows.find((row) => row.permissao === 'administrador')?.ministerio_id || null;
-      renderNavigation();
-      $('member-home').hidden = currentRole !== 'integrante'; $('admin-home').hidden = currentRole === 'integrante';
-    $('members-area').hidden = !activeMinistry; $('no-member-access').hidden = !!activeMinistry;
-    if (activeMinistry) await loadMembers();
-    $('ministry').textContent = rows.map((row) => `${names.get(row.ministerio_id) || 'Ministério'} · ${row.permissao}`).join(' | ');
-      $('dashboard').hidden = false;
-      $('logout').hidden = false;
-      document.body.classList.remove('auth-mode');
+    ministryNames = new Map((ministries.data || []).map(m => [m.id, m.nome]));
+    ministryRows = rows.filter(r => ministryNames.has(r.ministerio_id));
+    if (!ministryRows.length) { showLoggedOut(); status('Nenhum ministério autorizado disponível.'); return; }
+    currentUserId = user.id;
+    const selector = $('ministry-selector');
+    selector.replaceChildren(...ministryRows.map(row => {
+      const option = document.createElement('option');
+      option.value = row.ministerio_id;
+      option.textContent = `${ministryNames.get(row.ministerio_id)} · ${row.permissao}`;
+      return option;
+    }));
+    selector.hidden = ministryRows.length < 2;
+    const preferred = ministryRows.find(r => r.permissao === 'administrador') || ministryRows[0];
+    selector.value = preferred.ministerio_id;
+    await activateMinistry(preferred.ministerio_id);
+    $('dashboard').hidden = false;
+    $('logout').hidden = false;
+    document.body.classList.remove('auth-mode');
     status('Login realizado.');
   }
+  async function activateMinistry(id) {
+    const row = ministryRows.find(r => r.ministerio_id === id);
+    if (!row || !currentUserId) { status('Ministério não autorizado.'); return; }
+    activeMinistry = row.ministerio_id;
+    currentRole = ['administrador', 'lider'].includes(row.permissao) ? 'gestor' : 'integrante';
+    $('role-label').textContent = row.permissao === 'administrador' ? 'Administrador' : row.permissao === 'lider' ? 'Líder' : 'Integrante';
+    $('ministry').textContent = ministryNames.get(id) + ' · ' + row.permissao;
+    $('member-list').replaceChildren();
+    $('member-count').textContent = '0';
+    $('members-area').hidden = currentRole !== 'gestor';
+    $('no-member-access').hidden = currentRole === 'gestor';
+    renderNavigation();
+    if (currentRole === 'gestor') await loadMembers();
+  }
+  $('ministry-selector').addEventListener('change', async event => {
+    $('dashboard').hidden = true;
+    try { await activateMinistry(event.target.value); }
+    finally { if (currentUserId) $('dashboard').hidden = false; }
+  });
   async function loadMembers() {
     if (!activeMinistry) return;
     const result = await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id', activeMinistry).order('nome');
@@ -81,7 +108,7 @@
   }
   $('member-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!activeMinistry) { status('Você não possui permissão de cadastro.'); return; }
+    if (!activeMinistry || currentRole !== 'gestor') { status('Você não possui permissão de cadastro.'); return; }
     const button = $('member-save'); button.disabled = true;
     const nome = $('member-name').value.trim();
     if (!nome) { status('Informe o nome do integrante.'); button.disabled = false; return; }
@@ -98,7 +125,9 @@
     button.disabled = false;
   });
     function setView(view) {
-      $('view-inicio').hidden = !['inicio','painel'].includes(view);
+      const allowed = menus[currentRole === 'integrante' ? 'integrante' : 'gestor'].some(([id]) => id === view);
+    if (!allowed) view = 'inicio';
+    $('view-inicio').hidden = !['inicio','painel'].includes(view);
       $('view-integrantes').hidden = view !== 'integrantes';
       $('view-placeholder').hidden = ['inicio','painel','integrantes'].includes(view);
       if (view === 'painel') { $('member-home').hidden=true; $('admin-home').hidden=false; }
