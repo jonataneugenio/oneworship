@@ -2,7 +2,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const config = window.ONEWORSHIP_CONFIG || {};
-  const status = (message) => { $('status').textContent = message; };
+  const status = (message) => { $('status').textContent = message; $('status').classList.toggle('has-message', !!message); };
   if (!config.url?.startsWith('https://') || !config.publishableKey?.startsWith('sb_publishable_') || !window.supabase) {
     $('setup').hidden = false;
     $('login-section').hidden = true;
@@ -11,8 +11,9 @@
   }
   const client = window.supabase.createClient(config.url, config.publishableKey);
   let activeMinistry = null;
-  const showLoggedOut = () => { activeMinistry = null; $('members-area').hidden = true; $('login-section').hidden = false; $('dashboard').hidden = true; $('logout').hidden = true; $('access-pill').textContent = 'Acesso protegido'; $('password').value = ''; };
+  const showLoggedOut = () => { document.body.classList.add('auth-mode'); activeMinistry = null; $('members-area').hidden = true; $('login-section').hidden = false; $('dashboard').hidden = true; $('logout').hidden = true; $('access-pill').textContent = 'Acesso protegido'; $('password').value = ''; setView('inicio'); };
   async function showLoggedIn(user) {
+    document.body.classList.remove('auth-mode');
     $('login-section').hidden = true;
     $('dashboard').hidden = false; $('logout').hidden = false; $('access-pill').textContent = 'Usuário autenticado';
     $('greeting').textContent = 'Conta: ' + (user.email || 'Usuário autenticado');
@@ -93,10 +94,10 @@
   $('logout').addEventListener('click', async () => {
     const { error } = await client.auth.signOut();
     if (error) { status('Não foi possível sair. Tente novamente.'); return; }
-    showLoggedOut(); status('Você saiu da conta.');
+    showLoggedOut(); status('');
   });
   client.auth.getUser().then(({ data, error }) => {
     if (!error && data.user) showLoggedIn(data.user);
-    else { showLoggedOut(); status('Entre com seu e-mail e senha.'); }
+    else { showLoggedOut(); status(''); }
   }).catch(() => { showLoggedOut(); status('Não foi possível verificar a sessão.'); });
 })();
