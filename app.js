@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const APP_VERSION = '0.4.0';
   const $ = (id) => document.getElementById(id);
   const config = window.ONEWORSHIP_CONFIG || {};
   const status = (message) => { $('status').textContent = message; $('status').classList.toggle('has-message', !!message); };
