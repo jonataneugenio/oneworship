@@ -61,6 +61,9 @@
     $('members-area').hidden = !activeMinistry; $('no-member-access').hidden = !!activeMinistry;
     if (activeMinistry) await loadMembers();
     $('ministry').textContent = rows.map((row) => `${names.get(row.ministerio_id) || 'Ministério'} · ${row.permissao}`).join(' | ');
+      $('dashboard').hidden = false;
+      $('logout').hidden = false;
+      document.body.classList.remove('auth-mode');
     status('Login realizado.');
   }
   async function loadMembers() {
