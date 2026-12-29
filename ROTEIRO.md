@@ -169,7 +169,7 @@ A tabela `integrantes_cadastro` armazena um **pré-cadastro administrativo**. El
 
 ## 9. Comando para continuar em outro chat
 
-> Estou desenvolvendo o **OneWorship**. Leia o arquivo `PLANO_ETAPAS.md` e os arquivos atuais do repositório. Confira o progresso confirmado e **não presuma que recursos apenas preparados já foram publicados ou testados**. Execute somente o próximo passo pendente, explique como se eu fosse iniciante, entregue arquivos prontos e valide segurança. Atualize o plano e o changelog ao final. Não solicite senhas ou chaves secretas.
+> Estou desenvolvendo o **OneWorship**. Leia o arquivo `ROTEIRO.md` e os arquivos atuais do repositório. Confira o progresso confirmado e **não presuma que recursos apenas preparados já foram publicados ou testados**. Execute somente o próximo passo pendente, explique como se eu fosse iniciante, entregue arquivos prontos e valide segurança. Atualize o plano e o changelog ao final. Não solicite senhas ou chaves secretas.
 
 ---
 
