@@ -3,15 +3,21 @@
   const APP_VERSION = '0.6.3';
   const $ = (id) => document.getElementById(id);
   const config = window.ONEWORSHIP_CONFIG || {};
+  // Toast fora do layout do painel, independente do cache de style.css.
+  const toastElement = $('status');
+  document.body.appendChild(toastElement);
+  Object.assign(toastElement.style, {position:'fixed', top:'16px', bottom:'auto', left:'50%', right:'auto', transform:'translateX(-50%)', zIndex:'99999', maxWidth:'92vw', width:'max-content', padding:'12px 18px', borderRadius:'12px', boxShadow:'0 8px 28px #0004', color:'#fff', background:'#116c50', textAlign:'center', margin:'0', pointerEvents:'none', display:'none'});
   let toastTimer;
   const status = (message) => {
     const el = $('status');
     clearTimeout(toastTimer);
     el.textContent = message;
     el.classList.toggle('has-message', Boolean(message));
+    el.style.display = message ? 'block' : 'none';
     el.classList.toggle('toast-error', /não|falha|erro|permissão|informe|verifique|conexão/i.test(message));
+    el.style.background = el.classList.contains('toast-error') ? '#9c3030' : '#116c50';
     if (message && !/\.\.\.$/.test(message)) {
-      toastTimer = setTimeout(() => { el.textContent = ''; el.classList.remove('has-message', 'toast-error'); }, 4000);
+      toastTimer = setTimeout(() => { el.textContent = ''; el.style.display = 'none'; el.classList.remove('has-message', 'toast-error'); }, 4000);
     }
   };
   if (!config.url?.startsWith('https://') || !config.publishableKey?.startsWith('sb_publishable_') || !window.supabase) {
@@ -135,6 +141,7 @@
     button.disabled = false;
   });
     function setView(view) {
+      status('');
       const allowed = menus[currentRole === 'integrante' ? 'integrante' : 'gestor'].some(([id]) => id === view);
     if (!allowed) view = 'inicio';
     $('view-inicio').hidden = !['inicio','painel'].includes(view);

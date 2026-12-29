@@ -13,3 +13,5 @@
 - Protecao contra duplo clique no login e no envio do formulario.
 - Nao altera o banco. A prevencao robusta de duplicidade requer restricoes no banco e sera avaliada separadamente.
 - Testes reais de navegador, dispositivo e Supabase pendentes. Preserve config.js.
+
+Correcao C2: toast movido para document.body e posicionado por JS, sem depender de CSS em cache. Avisos sao limpos ao navegar.
