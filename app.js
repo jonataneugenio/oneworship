@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const APP_VERSION = '0.6.6';
+  const APP_VERSION = '0.6.9-candidata';
   const $ = (id) => document.getElementById(id);
   const config = window.ONEWORSHIP_CONFIG || {};
   // Toast fora do layout do painel, independente do cache de style.css.
@@ -208,6 +208,27 @@
     }catch{status('Erro ao solicitar recuperação. Consulte os logs.');}
     finally{recoveryBusy=false;button.disabled=false;}
   }
+    let manageBusy=false;
+    async function manageMember(member,action,button){
+      if(manageBusy || !activeMinistry)return;
+      const body={acao:action,ministerio_id:activeMinistry,telefone:member.telefone};
+      if(action==='editar'){
+        const nome=window.prompt('Nome completo:',member.nome||'');if(nome===null)return;
+        const email=window.prompt('E-mail de contato (vazio para remover):',member.email||'');if(email===null)return;
+        const funcao=window.prompt('Função (vazio para remover):',member.funcao||'');if(funcao===null)return;
+        body.nome=nome.trim();body.email=email.trim();body.funcao=funcao.trim();
+      }else{
+        const text={promover_lider:'Promover a líder',remover_lider:'Remover liderança de',desativar:'Desativar',reativar:'Reativar',excluir:'Arquivar e bloquear acesso de'}[action];
+        if(!window.confirm(`${text} ${member.nome}?${action==='excluir'?' O registro histórico será preservado; a reativação exigirá revisão administrativa.':''}`))return;
+      }
+      manageBusy=true;button.disabled=true;
+      try{
+        const {data,error}=await client.functions.invoke('gerenciar-integrante',{body});
+        if(error || !data?.ok){status(data?.message||'Operação não concluída. Consulte os logs.');return;}
+        status(data.aviso||'Operação concluída.');await loadMembers();
+      }catch(_){status('Falha de conexão ao gerenciar integrante.');}
+      finally{manageBusy=false;button.disabled=false;}
+    }
   async function loadMembers() {
     if (!activeMinistry) return;
     const result = await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id', activeMinistry).order('nome');
@@ -224,9 +245,18 @@
         btn.textContent='Gerar nova senha';btn.setAttribute('aria-label',`Gerar nova senha para ${member.nome}`);
         btn.addEventListener('click',()=>recoverMember(member,btn));li.append(btn);
       }
-      list.append(li);
+        // 0.6.9: ações apenas para administrador; o servidor valida novamente.
+        const actor=ministryRows.find(r=>r.ministerio_id===activeMinistry);
+        if(actor?.permissao==='administrador' && member.telefone){
+          const actions=document.createElement('div');actions.className='ow-member-actions';
+          const make=(label,action)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.addEventListener('click',()=>manageMember(member,action,b));actions.append(b);};
+          make('Editar','editar');make('Tornar líder','promover_lider');make('Remover liderança','remover_lider');
+          make('Desativar','desativar');make('Reativar','reativar');make('Arquivar vínculo','excluir');
+          li.append(actions);
+        }
+        list.append(li);
+      }
     }
-  }
   $('hide-credential').addEventListener('click', () => {
     $('new-credential').hidden = true;
     $('new-password').textContent = '';

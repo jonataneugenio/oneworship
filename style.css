@@ -93,3 +93,6 @@ body.menu-open .menu-backdrop{display:block}
 .mais-card:hover,.mais-card:focus-visible{background:#eef2fa;outline-color:#172b73}
 @media(min-width:768px){.mais-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:767px){body:not(.auth-mode) .app aside{bottom:70px!important}body:not(.auth-mode) .app main{padding-bottom:100px!important}.mais-grid{gap:10px}.mais-card{padding:16px;min-height:108px}.menu-backdrop{bottom:70px}}
+
+/* 0.6.9: acoes de gerenciamento */
+.ow-member-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.ow-member-actions button{font-size:12px;padding:7px 10px}
