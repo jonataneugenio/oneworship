@@ -1,1 +1,0 @@
-Candidato conservador: app.js e index.html identicos ao backup original. Apenas CSS refinado. Nao inclui modal nem pesquisa; preserva fluxo original. Testar login no navegador antes de aprovar. Nao alterar config.js ou Supabase.
