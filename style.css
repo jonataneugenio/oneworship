@@ -61,3 +61,7 @@ body.auth-mode .mobiletop,body.auth-mode .bottomnav,body.auth-mode .mobile-more{
 .login-method .login-option{margin:0!important;padding:10px 12px!important;background:transparent!important;color:#25376e!important;box-shadow:none;font-weight:650}
 .login-method .login-option.active{background:#fff!important;color:#101e5e!important;box-shadow:0 2px 9px #101e5e18}
 #login-phone-field .muted-note{margin:7px 0 0;font-size:12px}
+
+/* 0.6.5: senha inicial entregue somente ao responsavel */
+.credential-box{margin-top:18px;padding:15px;border:1px solid #a4d9c5;border-radius:12px;background:#eaf9f1;overflow-wrap:anywhere}
+.credential-box code{display:inline-block;font-size:19px;font-weight:800;margin:10px 0;user-select:all}

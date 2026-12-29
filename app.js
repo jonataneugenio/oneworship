@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const APP_VERSION = '0.6.4';
+  const APP_VERSION = '0.6.5';
   const $ = (id) => document.getElementById(id);
   const config = window.ONEWORSHIP_CONFIG || {};
   // Toast fora do layout do painel, independente do cache de style.css.
@@ -122,25 +122,37 @@
       list.append(li);
     }
   }
+  $('hide-credential').addEventListener('click', () => {
+    $('new-credential').hidden = true;
+    $('new-password').textContent = '';
+  });
   $('member-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!activeMinistry || currentRole !== 'gestor') { status('Você não possui permissão de cadastro.'); return; }
-    const button = $('member-save'); if (button.disabled) return; button.disabled = true;
-    const nome = $('member-name').value.trim();
-    if (!nome) { status('Informe o nome do integrante.'); button.disabled = false; return; }
-    const record = {
-      ministerio_id: activeMinistry,
-      nome,
-      email: $('member-email').value.trim() || null,
-      telefone: $('member-phone').value.trim() || null,
-      funcao: $('member-role').value.trim() || null
-    };
-    const result = await client.from('integrantes_cadastro').insert(record);
-    if (result.error) status('Não foi possível salvar. Verifique as permissões e os campos.');
-    else { $('member-form').reset(); status('Integrante salvo com sucesso.'); await loadMembers(); }
-    button.disabled = false;
+    const button = $('member-save');
+    if (button.disabled) return;
+    button.disabled = true;
+    $('new-credential').hidden = true;
+    $('new-password').textContent = '';
+    try {
+      const nome = $('member-name').value.trim();
+      const telefone = brazilianPhone($('member-phone').value);
+      if (nome.length < 2 || !telefone) { status('Informe nome e telefone brasileiro válido com DDD.'); return; }
+      const { data, error } = await client.functions.invoke('criar-integrante', {
+        body: { ministerio_id: activeMinistry, nome, telefone,
+          funcao: $('member-role').value.trim() || null,
+          email_contato: $('member-email').value.trim() || null }
+      });
+      if (error || !data?.ok) { status(data?.message || 'Não foi possível criar a conta. Verifique a função de servidor.'); return; }
+      $('member-form').reset();
+      $('new-password').textContent = data.senha_inicial;
+      $('new-credential').hidden = false;
+      status('Conta do integrante criada com sucesso.');
+      await loadMembers();
+    } catch (_) { status('Falha ao cadastrar integrante. Tente novamente.'); }
+    finally { button.disabled = false; }
   });
-    function setView(view) {
+  function setView(view) {
       status('');
       const allowed = menus[currentRole === 'integrante' ? 'integrante' : 'gestor'].some(([id]) => id === view);
     if (!allowed) view = 'inicio';
@@ -189,7 +201,20 @@
           ? { email: $('email').value.trim(), password: $('password').value }
           : { phone: brazilianPhone($('login-phone').value), password: $('password').value };
         if (loginMethod === 'phone' && !credentials.phone) { status('Informe um telefone brasileiro válido com DDD.'); return; }
-        const { data, error } = await client.auth.signInWithPassword(credentials);
+        let data, error;
+        if (loginMethod === 'phone') {
+          const response = await client.functions.invoke('login-telefone', {
+            body: { telefone: credentials.phone, senha: credentials.password }
+          });
+          if (response.error || !response.data?.access_token || !response.data?.refresh_token) {
+            status('Não foi possível entrar. Confira os dados e se a conta está habilitada.'); return;
+          }
+          ({ data, error } = await client.auth.setSession({
+            access_token: response.data.access_token, refresh_token: response.data.refresh_token
+          }));
+        } else {
+          ({ data, error } = await client.auth.signInWithPassword(credentials));
+        }
       if (error) { status('Não foi possível entrar. Confira os dados e se a conta está habilitada.'); return; }
       await showLoggedIn(data.user);
     } catch (_) { status('Falha de conexão. Tente novamente.'); }
