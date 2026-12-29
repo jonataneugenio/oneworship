@@ -330,7 +330,11 @@
             access_token: response.data.access_token, refresh_token: response.data.refresh_token
           }));
         } else {
-          ({ data, error } = await client.auth.signInWithPassword(credentials));
+          const response = await client.functions.invoke('login-email', {body:{email:credentials.email, senha:credentials.password}});
+            if (response.error || !response.data?.access_token || !response.data?.refresh_token) {
+              status('Não foi possível entrar. Confira os dados e se a conta está habilitada.'); return;
+            }
+            ({ data, error } = await client.auth.setSession({access_token:response.data.access_token,refresh_token:response.data.refresh_token}));
         }
       if (error) { status('Não foi possível entrar. Confira os dados e se a conta está habilitada.'); return; }
       await showLoggedIn(data.user);
