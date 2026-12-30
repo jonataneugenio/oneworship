@@ -528,3 +528,54 @@
     else { showLoggedOut(); status(''); }
   }).catch(() => { showLoggedOut(); status('Não foi possível verificar a sessão.'); });
 })();
+
+
+/* UI9 consolidada: recursos visuais demonstrativos */
+/* UI9: melhorias isoladas dos prototipos. Nao acessa banco ou APIs. */
+(() => {
+  'use strict';
+  const state={unread:2,title:'Bondade de Deus',minister:'João Silva',key:'G',shift:0,speed:2,elapsed:0,timer:null,song:0,lyrics:'[Intro]  G   D/F#   Em   C\n\n[Verso]\nG             D/F#\nExemplo de composição original\nEm            C\nPara demonstrar a cifra\n\n[Refrão]\nG   D   Em   C\nExemplo de refrão'};
+  const songs=['Caminho de Luz','Graça que Sustenta','Esperança Viva'];
+  const notes=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
+  const btn=(text,fn,cls)=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
+  const fmt=n=>String(n).padStart(2,'0');
+  const clock=()=>`${fmt(Math.floor(state.elapsed/60))}:${fmt(state.elapsed%60)}`;
+  function transpose(source){return source.replace(/(^|[\s|()])([A-G])([#b]?)(m(?:aj)?|dim|sus|aug)?(?=\s|$|\/|[|)])/gm,(all,sep,n,acc='',qual='')=>{const flats={Db:'C#',Eb:'D#',Gb:'F#',Ab:'G#',Bb:'A#'};const idx=notes.indexOf(flats[n+acc]||n+acc);return idx<0?all:sep+notes[(idx+state.shift+120)%12]+qual;});}
+  function stop(){if(state.timer){clearInterval(state.timer);state.timer=null;}}
+  function scroller(target,host,dark=false){
+    const box=el('div','ow-ui9-scroll');const left=el('div');left.append(el('small','','ROLAGEM AUTOMÁTICA'));const time=el('strong','ow-ui9-clock',clock());left.append(time);
+    const controls=el('div','ow-ui9-toolbar');const speed=el('span','ow-ui9-speed',state.speed+'×');
+    const play=btn('▶ Iniciar',()=>{if(state.timer){stop();play.textContent='▶ Iniciar';return;}play.textContent='⏸ Pausar';state.timer=setInterval(()=>{if(!target.isConnected){stop();return;}state.elapsed++;target.scrollTop+=state.speed*6;time.textContent=clock();if(target.scrollTop+target.clientHeight>=target.scrollHeight-2){stop();play.textContent='▶ Iniciar';}},1000);});
+    controls.append(play,btn('↺',()=>{stop();play.textContent='▶ Iniciar';state.elapsed=0;target.scrollTop=0;time.textContent=clock();}),btn('−',()=>{state.speed=Math.max(1,state.speed-1);speed.textContent=state.speed+'×';}),speed,btn('+',()=>{state.speed=Math.min(8,state.speed+1);speed.textContent=state.speed+'×';}));box.append(left,controls);host.append(box);return {time,play};
+  }
+  function editor(body){
+    const tabs=el('div','ow-ui9-mobile-tabs');const grid=el('div','ow-ui9-grid');tabs.append(btn('✎ Editar',()=>grid.classList.remove('ow-ui9-show-preview')),btn('◉ Visualizar',()=>grid.classList.add('ow-ui9-show-preview')));
+    const left=el('section','ow-ui9-card');left.append(el('h2','','Editor de cifra'),el('label','','Música'));const title=el('input');title.value=state.title;left.append(title,el('label','','Ministro(a)'));const minister=el('input');minister.value=state.minister;left.append(minister,el('label','','Tom original'));
+    const select=el('select');notes.forEach(n=>{const o=el('option','',n);o.value=n;select.append(o)});select.value=state.key;left.append(select);
+    const textarea=el('textarea');textarea.value=state.lyrics;textarea.setAttribute('aria-label','Editor de cifra fictícia');left.append(el('label','','Cifra'),textarea);
+    const save=btn('Salvar cifra',()=>{state.title=title.value.trim()||'Hino demonstrativo';state.minister=minister.value.trim();state.key=select.value;state.lyrics=textarea.value;notice.textContent='Cifra salva apenas nesta demonstração, sem banco de dados.';},'ow-ui9-primary');const notice=el('p','ow-ui9-demo-note','Dados demonstrativos, sem gravação no Supabase.');left.append(save,notice);
+    const right=el('section','ow-ui9-card');right.append(el('h2','','Visualização e transposição'));
+    const toolbar=el('div','ow-ui9-toolbar');const key=el('strong','','Tom: G');const pre=el('pre','ow-ui9-preview');const refresh=()=>{pre.textContent=transpose(textarea.value);const idx=notes.indexOf(select.value);key.textContent='Tom: '+notes[(Math.max(0,idx)+state.shift+120)%12];};
+    toolbar.append(key,btn('↺ Original',()=>{state.shift=0;refresh()}),btn('− semitom',()=>{state.shift=Math.max(-11,state.shift-1);refresh()}),btn('+ semitom',()=>{state.shift=Math.min(11,state.shift+1);refresh()}),btn('Modo Culto',()=>{const nav=document.querySelector('[data-view="modo-culto"]');if(nav)nav.click();},'ow-ui9-primary'));
+    right.append(toolbar);scroller(pre,right);right.append(pre);grid.append(left,right);body.replaceChildren(tabs,grid);textarea.addEventListener('input',refresh);select.addEventListener('change',refresh);refresh();
+  }
+  function mode(body){
+    const stage=el('section','ow-ui9-stage');const top=el('div','ow-ui9-toolbar');const counter=el('span','','Música 1 de 3');const title=el('h2','',songs[state.song]);const pre=el('pre','',transpose(state.lyrics));
+    const update=()=>{counter.textContent=`Música ${state.song+1} de ${songs.length}`;title.textContent=songs[state.song];pre.textContent=transpose(state.lyrics);};
+    top.append(btn('← Anterior',()=>{stop();state.song=(state.song+songs.length-1)%songs.length;update()}),counter,btn('Próxima →',()=>{stop();state.song=(state.song+1)%songs.length;update()}));stage.append(top,title);
+    const wrap=el('div','ow-ui9-scroll');const left=el('div');left.append(el('small','','ROLAGEM AUTOMÁTICA'));const time=el('strong','ow-ui9-clock',clock());left.append(time);const controls=el('div','ow-ui9-toolbar');const speed=el('span','ow-ui9-speed',state.speed+'×');
+    const play=btn('▶ Iniciar',()=>{if(state.timer){stop();play.textContent='▶ Iniciar';return;}play.textContent='⏸ Pausar';state.timer=setInterval(()=>{if(!pre.isConnected){stop();return;}state.elapsed++;pre.scrollTop+=state.speed*6;time.textContent=clock();if(pre.scrollTop+pre.clientHeight>=pre.scrollHeight-2){stop();play.textContent='▶ Iniciar';}},1000);});
+    controls.append(play,btn('↺',()=>{stop();state.elapsed=0;time.textContent=clock();pre.scrollTop=0;play.textContent='▶ Iniciar';}),btn('− semitom',()=>{state.shift=Math.max(-11,state.shift-1);update()}),btn('+ semitom',()=>{state.shift=Math.min(11,state.shift+1);update()}),btn('−',()=>{state.speed=Math.max(1,state.speed-1);speed.textContent=state.speed+'×';}),speed,btn('+',()=>{state.speed=Math.min(8,state.speed+1);speed.textContent=state.speed+'×';}));wrap.append(left,controls);stage.append(wrap,pre);body.replaceChildren(stage,el('p','ow-ui9-demo-note','Modo Culto demonstrativo. Nenhuma informação real é utilizada.'));
+  }
+  function badges(){document.querySelectorAll('.bell-button').forEach(b=>{let badge=b.querySelector('.ow-ui9-badge');if(!badge){badge=el('span','ow-ui9-badge');badge.setAttribute('aria-live','polite');b.append(badge);}const text=state.unread>99?'99+':String(state.unread);if(badge.hidden!==(state.unread===0))badge.hidden=state.unread===0;if(badge.textContent!==text)badge.textContent=text;const label=`Notificações: ${state.unread} não lidas (demonstração)`;if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);});}
+  function apply(){badges();const root=document.getElementById('view-prototipos');if(!root||root.hidden)return;const title=root.querySelector('.ow-proto-hero h1')?.textContent?.trim();const body=root.querySelector('.ow-demo-body');if(!body)return;
+    if(title==='Editor de Cifras'&&body.dataset.ui9!=='editor'){stop();editor(body);body.dataset.ui9='editor';}
+    else if(title==='Modo Culto'&&body.dataset.ui9!=='modo'){stop();mode(body);body.dataset.ui9='modo';}
+    else if(title==='Notificações'&&!body.querySelector('.ow-ui9-readall')){const b=btn('Marcar todas como lidas (demonstração)',()=>{state.unread=0;badges();b.textContent='Todas marcadas como lidas';b.disabled=true;},'ow-ui9-readall');body.prepend(b);}
+  }
+  let queued=false;const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;apply();});};
+  new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});else apply();
+})();
+
