@@ -258,7 +258,7 @@
       try{
         const {data,error}=await client.functions.invoke('gerenciar-integrante',{body});
         if(error || !data?.ok){status(data?.message||'Operação não concluída. Consulte os logs.');return;}
-        status(data.aviso||'Operação concluída.');await loadMembers();
+        status(data.aviso||'Operação concluída no servidor.');try{await loadMembers();}catch(_){status('Operação concluída; não foi possível atualizar a lista. Recarregue a página.');}
       }catch(_){status('Falha de conexão ao gerenciar integrante.');}
       finally{manageBusy=false;button.disabled=false;}
     }
@@ -299,7 +299,7 @@
     const list=$('member-list');list.replaceChildren();
     $('ow-member-results').textContent=`${filtered.length} de ${directoryRows.length} integrante(s) exibido(s)`;
     if(!filtered.length){const li=document.createElement('li');li.className='ow-empty';li.textContent=directoryRows.length?'Nenhum integrante corresponde à busca.':'Nenhum integrante cadastrado ainda.';list.append(li);return;}
-    const heading=document.createElement('li');heading.className='ow-table-head';heading.innerHTML='<span>Nome</span><span>Funções</span><span>Contato</span><span>Ações</span>';list.append(heading);const actor=ministryRows.find(r=>r.ministerio_id===activeMinistry);
+    const heading=document.createElement('li');heading.className='ow-table-head';heading.innerHTML='<span>Nome</span><span>Permissão</span><span>Função</span><span>Contato</span><span>Situação</span><span>Ações</span>';list.append(heading);const actor=ministryRows.find(r=>r.ministerio_id===activeMinistry);
     for(const member of filtered){
       const li=document.createElement('li');li.className='ow-person';
       const avatar=document.createElement('span');avatar.className='ow-avatar';avatar.setAttribute('aria-hidden','true');avatar.textContent=String(member.nome||'?').split(/\s+/).slice(0,2).map(v=>v[0]||'').join('').toUpperCase();
@@ -307,46 +307,46 @@
       const name=document.createElement('strong');name.textContent=member.nome||'Sem nome';
       const role=document.createElement('span');role.className='ow-role-line';role.textContent=member.funcao||'Função não informada';
       const contact=document.createElement('small');contact.textContent=[member.telefone,member.email].filter(Boolean).join(' · ');
-      details.append(name);const badges=document.createElement('div');badges.className='ow-permission-badges';if(member.owPermission){const tag=document.createElement('span');tag.className='ow-permission-tag ow-permission-'+member.owPermission;tag.textContent=({administrador:'Administrador',lider:'Líder',integrante:'Integrante'})[member.owPermission]||'Permissão não verificada';badges.append(tag);}else{const tag=document.createElement('span');tag.className='ow-permission-tag ow-permission-unknown';tag.textContent='Permissão não verificada';badges.append(tag);}if(member.owActive===false){const inactive=document.createElement('span');inactive.className='ow-permission-tag ow-permission-inactive';inactive.textContent='Inativo';badges.append(inactive);}details.append(badges);const roles=document.createElement('div');roles.className='ow-member-role-tags';String(member.funcao||'Não informada').split(/[,;]/).map(x=>x.trim()).filter(Boolean).forEach(text=>{const tag=document.createElement('span');tag.textContent=text;roles.append(tag);});const contactCell=document.createElement('div');contactCell.className='ow-member-contact';if(member.telefone){const phone=document.createElement('span');phone.textContent='☎ '+member.telefone;contactCell.append(phone);}if(member.email){const email=document.createElement('small');email.textContent=member.email;contactCell.append(email);}li.append(details,roles,contactCell);
+      details.append(name);const permissionCell=document.createElement('div');permissionCell.className='ow-permission-cell';const permission=document.createElement('span');permission.className='ow-permission-tag ow-permission-'+(member.owPermission||'unknown');permission.textContent=({administrador:'Administrador',lider:'Líder',integrante:'Integrante'})[member.owPermission]||'Não verificada';permissionCell.append(permission);const situation=document.createElement('div');situation.className='ow-situation-cell';const state=document.createElement('span');state.className='ow-permission-tag '+(member.owActive===true?'ow-active':member.owActive===false?'ow-inactive':'ow-unknown');state.textContent=member.owActive===true?'Ativo':member.owActive===false?'Inativo':'Não verificada';situation.append(state);const roles=document.createElement('div');roles.className='ow-member-role-tags';String(member.funcao||'Não informada').split(/[,;]/).map(x=>x.trim()).filter(Boolean).forEach(text=>{const tag=document.createElement('span');tag.textContent=text;roles.append(tag);});const contactCell=document.createElement('div');contactCell.className='ow-member-contact';if(member.telefone){const phone=document.createElement('span');phone.textContent='☎ '+member.telefone;contactCell.append(phone);}if(member.email){const email=document.createElement('small');email.textContent=member.email;contactCell.append(email);}li.append(details,permissionCell,roles,contactCell,situation);
       if(actor?.permissao==='administrador'&&member.telefone){
         const actions=document.createElement('details');actions.className='ow-actions-menu';
         const summary=document.createElement('summary');summary.textContent='Ações';summary.setAttribute('aria-label',`Ações para ${member.nome}`);actions.append(summary);
         const panel=document.createElement('div');panel.className='ow-actions-panel';
         const make=(label,action,kind='')=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(kind)b.className=kind;b.addEventListener('click',()=>{actions.open=false;action(b);});panel.append(b);};
         make('Editar cadastro',b=>manageMember(member,'editar',b));
-        make('Gerar nova senha',b=>recoverMember(member,b));
-        make('Tornar líder',b=>manageMember(member,'promover_lider',b));
-        make('Remover liderança',b=>manageMember(member,'remover_lider',b));
-        make('Desativar acesso',b=>manageMember(member,'desativar',b));
-        make('Reativar acesso',b=>manageMember(member,'reativar',b));
-        make('Arquivar vínculo',b=>manageMember(member,'excluir',b),'ow-danger');
+        if(member.owActive===true){
+            make('Gerar nova senha',b=>recoverMember(member,b));
+            if(member.owPermission==='integrante')make('Tornar líder',b=>manageMember(member,'promover_lider',b));
+            if(member.owPermission==='lider')make('Remover liderança',b=>manageMember(member,'remover_lider',b));
+            if(member.owPermission!=='administrador')make('Desativar acesso',b=>manageMember(member,'desativar',b));
+          }else if(member.owActive===false){make('Reativar acesso',b=>manageMember(member,'reativar',b));}
+          if(member.owPermission!=='administrador'&&member.owActive!==null)make('Arquivar vínculo',b=>manageMember(member,'excluir',b),'ow-danger');
         actions.append(panel);li.append(actions);
       }
       list.append(li);
     }
   }
   $('ow-member-search').addEventListener('input',renderMemberDirectory);
-  $('ow-member-sort').addEventListener('change',renderMemberDirectory);
-    $('ow-member-permission').addEventListener('change',renderMemberDirectory);
+  $('ow-member-sort').addEventListener('change',renderMemberDirectory);$('ow-member-permission').addEventListener('change',renderMemberDirectory);
   document.addEventListener('click',ev=>{document.querySelectorAll('.ow-actions-menu[open]').forEach(d=>{if(!d.contains(ev.target))d.open=false;});});
   async function loadMembers() {
     if(!activeMinistry)return;
     const ministryAtStart=activeMinistry;
-    // A associação é feita exclusivamente por perfil_id, nunca por nome ou telefone.
-      let result=await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao,perfil_id').eq('ministerio_id',ministryAtStart).order('nome');
-      if(result.error && /perfil_id|column|schema cache/i.test(result.error.message||'')){
-        result=await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id',ministryAtStart).order('nome');
-      }
+    const result=await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id',ministryAtStart).order('nome');
     if(ministryAtStart!==activeMinistry)return;
     if(result.error){directoryRows=[];renderMemberDirectory();status('Não foi possível carregar integrantes.');return;}
     directoryRows=result.data||[];
-      const memberships=await client.from('ministerio_integrantes').select('perfil_id,permissao,ativo').eq('ministerio_id',ministryAtStart);
+      // Identidade verificada por telefone: correspondencia unica em perfis e no ministerio.
+      const [profiles,memberships]=await Promise.all([
+        client.from('perfis').select('id,telefone').in('telefone', [...new Set(directoryRows.map(r=>r.telefone).filter(Boolean))].length ? [...new Set(directoryRows.map(r=>r.telefone).filter(Boolean))] : ['__sem_telefone__']),
+        client.from('ministerio_integrantes').select('perfil_id,permissao,ativo').eq('ministerio_id',ministryAtStart)
+      ]);
       if(ministryAtStart!==activeMinistry)return;
-      if(!memberships.error){
-        const byProfile=new Map((memberships.data||[]).map(m=>[m.perfil_id,m]));
-        directoryRows=directoryRows.map(m=>{const membership=m.perfil_id?byProfile.get(m.perfil_id):null;return {...m,owPermission:membership?.permissao||null,owActive:membership?.ativo??null};});
+      if(!profiles.error&&!memberships.error){
+        const phones=new Map();for(const profile of profiles.data||[]){const k=String(profile.telefone||'').replace(/\D/g,'');if(!k)continue;const a=phones.get(k)||[];a.push(profile);phones.set(k,a);}
+        const links=new Map();for(const link of memberships.data||[]){const a=links.get(link.perfil_id)||[];a.push(link);links.set(link.perfil_id,a);}
+        directoryRows=directoryRows.map(row=>{const k=String(row.telefone||'').replace(/\D/g,'');const matches=phones.get(k)||[];const relations=matches.length===1?(links.get(matches[0].id)||[]):[];const verified=relations.length===1?relations[0]:null;return {...row,owPermission:verified?.permissao||null,owActive:verified?.ativo??null};});
       }
-      // Caso o vínculo não seja acessível, não atribuir uma permissão por suposição.
 
     $('member-count').textContent=String(directoryRows.length);
     $('ow-total-members').textContent=String(directoryRows.length);
