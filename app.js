@@ -562,13 +562,22 @@
   }
   function mode(body){
     const stage=el('section','ow-ui9-stage');const top=el('div','ow-ui9-toolbar');const counter=el('span','','Música 1 de 3');const title=el('h2','',songs[state.song]);const pre=el('pre','',transpose(state.lyrics));
-    const update=()=>{counter.textContent=`Música ${state.song+1} de ${songs.length}`;title.textContent=songs[state.song];pre.textContent=transpose(state.lyrics);};
+    const currentKey=el('strong','ow-ui9-mode-key');const update=()=>{counter.textContent=`Música ${state.song+1} de ${songs.length}`;title.textContent=songs[state.song];pre.textContent=transpose(state.lyrics);const ix=notes.indexOf(state.key);currentKey.textContent='Tom: '+notes[(Math.max(0,ix)+state.shift+120)%12];};
     top.append(btn('← Anterior',()=>{stop();state.song=(state.song+songs.length-1)%songs.length;update()}),counter,btn('Próxima →',()=>{stop();state.song=(state.song+1)%songs.length;update()}));stage.append(top,title);
     const wrap=el('div','ow-ui9-scroll');const left=el('div');left.append(el('small','','ROLAGEM AUTOMÁTICA'));const time=el('strong','ow-ui9-clock',clock());left.append(time);const controls=el('div','ow-ui9-toolbar');const speed=el('span','ow-ui9-speed',state.speed+'×');
     const play=btn('▶ Iniciar',()=>{if(state.timer){stop();play.textContent='▶ Iniciar';return;}play.textContent='⏸ Pausar';state.timer=setInterval(()=>{if(!pre.isConnected){stop();return;}state.elapsed++;pre.scrollTop+=state.speed*6;time.textContent=clock();if(pre.scrollTop+pre.clientHeight>=pre.scrollHeight-2){stop();play.textContent='▶ Iniciar';}},1000);});
-    controls.append(play,btn('↺',()=>{stop();state.elapsed=0;time.textContent=clock();pre.scrollTop=0;play.textContent='▶ Iniciar';}),btn('− semitom',()=>{state.shift=Math.max(-11,state.shift-1);update()}),btn('+ semitom',()=>{state.shift=Math.min(11,state.shift+1);update()}),btn('−',()=>{state.speed=Math.max(1,state.speed-1);speed.textContent=state.speed+'×';}),speed,btn('+',()=>{state.speed=Math.min(8,state.speed+1);speed.textContent=state.speed+'×';}));wrap.append(left,controls);stage.append(wrap,pre);body.replaceChildren(stage,el('p','ow-ui9-demo-note','Modo Culto demonstrativo. Nenhuma informação real é utilizada.'));
+    controls.append(play,btn('↺',()=>{stop();state.elapsed=0;time.textContent=clock();pre.scrollTop=0;play.textContent='▶ Iniciar';}),btn('− semitom',()=>{state.shift=Math.max(-11,state.shift-1);update()}),btn('+ semitom',()=>{state.shift=Math.min(11,state.shift+1);update()}),btn('−',()=>{state.speed=Math.max(1,state.speed-1);speed.textContent=state.speed+'×';}),speed,btn('+',()=>{state.speed=Math.min(8,state.speed+1);speed.textContent=state.speed+'×';}));wrap.append(left,currentKey,controls);stage.append(wrap,pre);update();body.replaceChildren(stage,el('p','ow-ui9-demo-note','Modo Culto demonstrativo. Nenhuma informação real é utilizada.'));
   }
-  function badges(){document.querySelectorAll('.bell-button').forEach(b=>{let badge=b.querySelector('.ow-ui9-badge');if(!badge){badge=el('span','ow-ui9-badge');badge.setAttribute('aria-live','polite');b.append(badge);}const text=state.unread>99?'99+':String(state.unread);if(badge.hidden!==(state.unread===0))badge.hidden=state.unread===0;if(badge.textContent!==text)badge.textContent=text;const label=`Notificações: ${state.unread} não lidas (demonstração)`;if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);});}
+  function sidebarBadges(){
+    document.querySelectorAll('.nav-action[data-view="notificacoes"], .mais-card[data-view="notificacoes"]').forEach(b=>{
+      let badge=b.querySelector('.ow-sidebar-unread');
+      if(!badge){badge=document.createElement('span');badge.className='ow-sidebar-unread';badge.setAttribute('aria-live','polite');const mark=b.querySelector('.ow-proto-mark');if(mark)b.insertBefore(badge,mark);else b.append(badge);}
+      const count=state.unread>99?'99+':String(state.unread);
+      if(badge.textContent!==count)badge.textContent=count;
+      if(badge.hidden!==(state.unread===0))badge.hidden=state.unread===0;
+    });
+  }
+  function badges(){sidebarBadges();document.querySelectorAll('.bell-button').forEach(b=>{let badge=b.querySelector('.ow-ui9-badge');if(!badge){badge=el('span','ow-ui9-badge');badge.setAttribute('aria-live','polite');b.append(badge);}const text=state.unread>99?'99+':String(state.unread);if(badge.hidden!==(state.unread===0))badge.hidden=state.unread===0;if(badge.textContent!==text)badge.textContent=text;const label=`Notificações: ${state.unread} não lidas (demonstração)`;if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);});}
   function apply(){badges();const root=document.getElementById('view-prototipos');if(!root||root.hidden)return;const title=root.querySelector('.ow-proto-hero h1')?.textContent?.trim();const body=root.querySelector('.ow-demo-body');if(!body)return;
     if(title==='Editor de Cifras'&&body.dataset.ui9!=='editor'){stop();editor(body);body.dataset.ui9='editor';}
     else if(title==='Modo Culto'&&body.dataset.ui9!=='modo'){stop();mode(body);body.dataset.ui9='modo';}
