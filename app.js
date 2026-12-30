@@ -256,7 +256,7 @@
   directoryHeader.after(overview);
   const directoryToolbar=document.createElement('div');directoryToolbar.className='ow-directory-toolbar';
   directoryToolbar.innerHTML='<div class="ow-search-wrap"><label for="ow-member-search">Buscar integrantes</label><input id="ow-member-search" type="search" placeholder="Nome, função, telefone ou e-mail" autocomplete="off"></div><div class="ow-sort-wrap"><label for="ow-member-sort">Ordenar</label><select id="ow-member-sort"><option value="az">Nome A–Z</option><option value="za">Nome Z–A</option></select></div>';
-  memberDirectoryCard.prepend(directoryToolbar);
+  memberDirectoryCard.prepend(directoryToolbar);directoryToolbar.append(addMember);directoryHeader.classList.add('ow-directory-heading-table');
   const results=document.createElement('p');results.className='ow-results';results.id='ow-member-results';results.setAttribute('aria-live','polite');directoryToolbar.after(results);
   const dirTitle=memberDirectoryCard.querySelector('h3');if(dirTitle)dirTitle.textContent='Pessoas do ministério';
   const memberDialog=document.createElement('dialog');memberDialog.id='ow-member-dialog';memberDialog.className='ow-member-dialog';
@@ -276,7 +276,7 @@
     const list=$('member-list');list.replaceChildren();
     $('ow-member-results').textContent=`${filtered.length} de ${directoryRows.length} integrante(s) exibido(s)`;
     if(!filtered.length){const li=document.createElement('li');li.className='ow-empty';li.textContent=directoryRows.length?'Nenhum integrante corresponde à busca.':'Nenhum integrante cadastrado ainda.';list.append(li);return;}
-    const actor=ministryRows.find(r=>r.ministerio_id===activeMinistry);
+    const heading=document.createElement('li');heading.className='ow-table-head';heading.innerHTML='<span>Nome</span><span>Funções</span><span>Contato</span><span>Ações</span>';list.append(heading);const actor=ministryRows.find(r=>r.ministerio_id===activeMinistry);
     for(const member of filtered){
       const li=document.createElement('li');li.className='ow-person';
       const avatar=document.createElement('span');avatar.className='ow-avatar';avatar.setAttribute('aria-hidden','true');avatar.textContent=String(member.nome||'?').split(/\s+/).slice(0,2).map(v=>v[0]||'').join('').toUpperCase();
@@ -284,7 +284,7 @@
       const name=document.createElement('strong');name.textContent=member.nome||'Sem nome';
       const role=document.createElement('span');role.className='ow-role-line';role.textContent=member.funcao||'Função não informada';
       const contact=document.createElement('small');contact.textContent=[member.telefone,member.email].filter(Boolean).join(' · ');
-      details.append(name,role,contact);li.append(avatar,details);
+      details.append(name);const roles=document.createElement('div');roles.className='ow-member-role-tags';String(member.funcao||'Não informada').split(/[,;]/).map(x=>x.trim()).filter(Boolean).forEach(text=>{const tag=document.createElement('span');tag.textContent=text;roles.append(tag);});const contactCell=document.createElement('div');contactCell.className='ow-member-contact';if(member.telefone){const phone=document.createElement('span');phone.textContent='☎ '+member.telefone;contactCell.append(phone);}if(member.email){const email=document.createElement('small');email.textContent=member.email;contactCell.append(email);}li.append(details,roles,contactCell);
       if(actor?.permissao==='administrador'&&member.telefone){
         const actions=document.createElement('details');actions.className='ow-actions-menu';
         const summary=document.createElement('summary');summary.textContent='Ações';summary.setAttribute('aria-label',`Ações para ${member.nome}`);actions.append(summary);

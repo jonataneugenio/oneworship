@@ -193,3 +193,18 @@ body:not(.auth-mode) .app main{padding-left:var(--ow-page-gap);padding-right:var
 /* UI9.3: tom atual na barra de rolagem do Modo Culto */
 .ow-ui9-mode-key{font-size:clamp(19px,2vw,28px);font-weight:800;color:#fff;white-space:nowrap;margin-inline:auto}
 @media(max-width:800px){.ow-ui9-mode-key{margin:0;font-size:21px}.ow-ui9-stage .ow-ui9-scroll{gap:12px}}
+
+/* UI9.4 - Integrantes: tabela desktop e cartoes mobile */
+#view-integrantes{max-width:1328px}
+.ow-directory-heading-table .ow-add-member{display:none}
+.ow-directory-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 190px auto;align-items:end;gap:14px}
+.ow-directory-toolbar .ow-search-wrap,.ow-directory-toolbar .ow-sort-wrap{min-width:0;flex:none}
+.ow-directory-toolbar .ow-add-member{display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin:0}
+#member-list{border:1px solid #e5eaf3;border-radius:14px;overflow:visible;background:white}
+#member-list .ow-table-head,#member-list .ow-person{display:grid;grid-template-columns:minmax(140px,1.1fr) minmax(180px,1.7fr) minmax(160px,1.5fr) 112px;align-items:center;gap:15px;padding:13px 16px;min-height:72px}
+#member-list .ow-table-head{min-height:50px;background:#f0f3fa;color:#17265d;font-weight:800;font-size:13px;border-radius:13px 13px 0 0}
+#member-list .ow-person{border-bottom:1px solid #e7ebf3}
+#member-list .ow-person-info{display:block}.ow-member-role-tags{display:flex;flex-wrap:wrap;gap:6px}.ow-member-role-tags span{padding:7px 10px;border-radius:12px;background:#e8ecf6;color:#1c2c60;font-size:12px;font-weight:650}.ow-member-contact{display:flex;flex-direction:column;gap:5px;font-size:13px;overflow-wrap:anywhere;color:#24345d}.ow-member-contact small{font-size:11px;color:#7d89a2}
+#member-list .ow-actions-menu{justify-self:end}#member-list .ow-person .ow-avatar{display:none}
+@media(max-width:800px){.ow-directory-toolbar{grid-template-columns:1fr 1fr}.ow-directory-toolbar .ow-search-wrap{grid-column:1/-1}.ow-directory-toolbar .ow-add-member{width:100%}#member-list .ow-table-head{display:none}#member-list .ow-person{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:16px;align-items:start}#member-list .ow-person-info{grid-column:1}#member-list .ow-member-role-tags{grid-column:1}#member-list .ow-member-contact{grid-column:1}#member-list .ow-actions-menu{grid-column:2;grid-row:1/4}#member-list .ow-person{min-height:0}}
+@media(max-width:440px){.ow-directory-toolbar{grid-template-columns:1fr}.ow-directory-toolbar .ow-search-wrap{grid-column:auto}#member-list .ow-person{padding:12px;gap:8px}.ow-member-role-tags span{font-size:11px;padding:6px 8px}}
