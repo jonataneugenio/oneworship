@@ -219,15 +219,37 @@
     }catch{status('Erro ao solicitar recuperação. Consulte os logs.');}
     finally{recoveryBusy=false;button.disabled=false;}
   }
+    function openMemberEdit(member){
+      return new Promise(resolve=>{
+        const dialog=document.createElement('dialog');dialog.className='ow-member-dialog ow-edit-dialog';
+        const card=document.createElement('div');card.className='ow-edit-card';
+        const eyebrow=document.createElement('span');eyebrow.className='ow-kicker';eyebrow.textContent='GESTÃO DO MINISTÉRIO';
+        const title=document.createElement('h2');title.textContent='Editar integrante';
+        const note=document.createElement('p');note.className='muted-note';note.textContent='Atualize os dados cadastrais. O telefone de acesso não será alterado.';
+        const form=document.createElement('form');form.className='ow-edit-form';
+        const grid=document.createElement('div');grid.className='form-grid';
+        const field=(caption,value,type='text',required=false)=>{const wrap=document.createElement('label');wrap.textContent=caption;const input=document.createElement('input');input.type=type;input.value=value||'';input.required=required;input.maxLength=type==='email'?254:160;wrap.append(input);grid.append(wrap);return input;};
+        const name=field('Nome completo',member.nome,'text',true);
+        const email=field('E-mail de contato (opcional)',member.email,'email');
+        const role=field('Função (opcional)',member.funcao);
+        const phone=field('Telefone de acesso',member.telefone);phone.readOnly=true;phone.disabled=true;
+        const actions=document.createElement('div');actions.className='ow-edit-actions';
+        const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary';cancel.textContent='Cancelar';
+        const save=document.createElement('button');save.type='submit';save.className='primary';save.textContent='Salvar alterações';
+        actions.append(cancel,save);form.append(grid,actions);card.append(eyebrow,title,note,form);dialog.append(card);document.body.append(dialog);
+        let settled=false;const finish=value=>{if(settled)return;settled=true;dialog.close();dialog.remove();resolve(value);};
+        cancel.addEventListener('click',()=>finish(null));dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null)});
+        form.addEventListener('submit',e=>{e.preventDefault();const nome=name.value.trim();if(nome.length<2){name.setCustomValidity('Informe pelo menos dois caracteres.');name.reportValidity();return;}name.setCustomValidity('');finish({nome,email:email.value.trim(),funcao:role.value.trim()});});
+        dialog.showModal();name.focus();
+      });
+    }
     let manageBusy=false;
     async function manageMember(member,action,button){
       if(manageBusy || !activeMinistry)return;
       const body={acao:action,ministerio_id:activeMinistry,telefone:member.telefone};
       if(action==='editar'){
-        const nome=window.prompt('Nome completo:',member.nome||'');if(nome===null)return;
-        const email=window.prompt('E-mail de contato (vazio para remover):',member.email||'');if(email===null)return;
-        const funcao=window.prompt('Função (vazio para remover):',member.funcao||'');if(funcao===null)return;
-        body.nome=nome.trim();body.email=email.trim();body.funcao=funcao.trim();
+        const edited=await openMemberEdit(member);if(!edited)return;
+        body.nome=edited.nome;body.email=edited.email;body.funcao=edited.funcao;
       }else{
         const text={promover_lider:'Promover a líder',remover_lider:'Remover liderança de',desativar:'Desativar',reativar:'Reativar',excluir:'Arquivar e bloquear acesso de'}[action];
         if(!window.confirm(`${text} ${member.nome}?${action==='excluir'?' O registro histórico será preservado; a reativação exigirá revisão administrativa.':''}`))return;
@@ -534,8 +556,8 @@
 /* UI9: melhorias isoladas dos prototipos. Nao acessa banco ou APIs. */
 (() => {
   'use strict';
-  const state={unread:2,title:'Bondade de Deus',minister:'Isaías Saad',key:'G',shift:0,speed:2,elapsed:0,timer:null,song:0,lyrics:'Tom:  G\n\n[Intro] G  G4  G  G4\n\n[Primeira Parte]\n\n         G\nTe amo, Deus\n      C7M/G      G\nTua graça nunca falha\n   D/F#    Em7\nTodos os dias\n      C7M/G       D6\nEu estou em Tuas mãos\n                   Em7  C7M/G\nDesde quando me levanto\n        G     D/F#  Em7\nAté eu me deitar\n         C7M/G     D6      G\nEu cantarei da bondade de Deus\n\n[Refrão]\n\nC7M/G                  G\n      És fiel em todo tempo\nC7M/G                      G        D6\n      Em todo tempo Tu és tão, tão bom\nC7M/G                      Em7\n      Com todo fôlego que tenho\n         C7M/G     D6      G\nEu cantarei da bondade de Deus\n\n[Segunda Parte]\n\n          G\nTua doce voz\n         C7M/G          G\nQue me guia em meio ao fogo\n      D/F#  Em7\nNa escuri_dão\n        C7M/G       D6\nTua presença me conforta\n                Em7  C7M/G\nSei que és meu Pai\n      G   D/F#  Em7\nQue amigo és\n      C7M/G  D       G\nVivo na bon_dade de Deus\n\n[Refrão]\n\nC7M/G                  G\n      És fiel em todo tempo\nC7M/G                      G        D6\n      Em todo tempo Tu és tão, tão bom\nC7M/G                      Em7\n      Com todo fôlego que tenho\n         C7M/G     D6      G\nEu cantarei da bondade de Deus\n\nC7M/G                  G\n      És fiel em todo tempo\nC7M/G                      G        D6\n      Em todo tempo Tu és tão, tão bom\nC7M/G                      Em7\n      Com todo fôlego que tenho\n         C7M/G     D6      G\nEu cantarei da bondade de Deus\n\n( G9  G  G4 )\n( G  G9  G  G4 )\n\n[Ponte]\n\nG/B                 C7M/G\n    Tua bondade me seguirá\n    D6         G\nMe seguirá Senhor\nG/B                 C7M/G\n    Tua bondade me seguirá\n    D6         G\nMe seguirá Senhor\n       G/B            C7M/G\nEu me rendo a Ti, te dou o meu ser\n    D6          Em7\nEntrego tudo a Ti\nG/B                 C7M/G\n    Tua bondade me seguirá\n    D6         G\nMe seguirá Senhor\nG/B                 C7M/G\n    Tua bondade me seguirá\n    D6         G\nMe seguirá Senhor\nG/B                 C7M/G\n    Tua bondade me seguirá\n    D6         G\nMe seguirá Senhor\n       G/B            C7M/G\nEu me rendo a Ti, te dou o meu ser\n    D6          Em7\nEntrego tudo a Ti\nG/B                 C7M/G\n    Tua bondade me seguirá\n    D6         G\nMe seguirá Senhor\n\n[Refrão Final]\n\nC7M/G                  G\n      És fiel em todo tempo\nC7M/G                      G        D6\n      Em todo tempo Tu és tão, tão bom\nC7M/G                      Em7\n      Com todo fôlego que tenho\n         C7M/G     D6      G\nEu cantarei da bondade de Deus\nC7M/G                  G\n      És fiel em todo tempo\nC7M/G                      G        D6\n      Em todo tempo Tu és tão, tão bom\nC7M/G                      Em7\n      Com todo fôlego que tenho\n         C7M/G     D6      G\nEu cantarei da bondade de Deus'};
-  const songs=['Bondade de Deus','Sou Grato Por Seu Amor','Algo Novo Vindo'];
+  const state={unread:2,title:'Bondade de Deus',minister:'João Silva',key:'G',shift:0,speed:2,elapsed:0,timer:null,song:0,lyrics:'[Intro]  G   D/F#   Em   C\n\n[Verso]\nG             D/F#\nExemplo de composição original\nEm            C\nPara demonstrar a cifra\n\n[Refrão]\nG   D   Em   C\nExemplo de refrão'};
+  const songs=['Caminho de Luz','Graça que Sustenta','Esperança Viva'];
   const notes=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
   const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
   const btn=(text,fn,cls)=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
