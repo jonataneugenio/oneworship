@@ -383,7 +383,13 @@
     function demoSuggestions(container){
       const form=demoCard('Sugerir novo hino');const row=node('div','ow-demo-controls');const input=node('input','');input.placeholder='Nome do hino';input.setAttribute('aria-label','Nome da sugestão');row.append(input,button('Enviar sugestão',()=>{const v=input.value.trim();if(!v)return;demo.suggestions.unshift({name:v.slice(0,100),by:'Usuário demonstrativo',status:'Em análise'});input.value='';paint();}));form.append(row);container.append(form);
       const list=demoCard('Sugestões recebidas');const toolbar=node('div','ow-demo-controls');const filter=node('select','');['Todas','Em análise','Aprovada','Rejeitada'].forEach(t=>filter.append(node('option','',t)));filter.setAttribute('aria-label','Filtrar sugestões');toolbar.append(filter);list.append(toolbar);const rows=node('div','ow-demo-rows');list.append(rows);container.append(list);
-      const paint=()=>{rows.replaceChildren();demo.suggestions.filter(x=>filter.value==='Todas'||x.status===filter.value).forEach(item=>{const r=node('div','ow-demo-row');const text=node('div','ow-demo-info');text.append(node('strong','',item.name),node('small','',item.by));const actions=node('div','ow-demo-actions');actions.append(demoStatus(item.status));if(item.status==='Em análise'){actions.append(button('Aprovar',()=>{item.status='Aprovada';paint()},'ow-demo-btn ow-demo-approve'),button('Rejeitar',()=>{item.status='Rejeitada';paint()},'ow-demo-btn ow-demo-reject'));}r.append(text,actions);rows.append(r)});if(!rows.children.length)rows.append(node('p','ow-demo-muted','Nenhuma sugestão neste filtro.'));};filter.addEventListener('change',paint);paint();
+      const paint=()=>{rows.replaceChildren();demo.suggestions.filter(x=>filter.value==='Todas'||x.status===filter.value).forEach(item=>{const r=node('div','ow-demo-row');const text=node('div','ow-demo-info');text.append(node('strong','',item.name),node('small','',item.by));const actions=node('div','ow-demo-actions');actions.append(demoStatus(item.status));if(item.status==='Em análise'){
+          const menu=node('details','ow-actions-menu ow-demo-actions-menu');
+          const summary=node('summary','', 'Ações');summary.setAttribute('aria-label','Ações para '+item.name);menu.append(summary);
+          const panel=node('div','ow-actions-panel');
+          panel.append(button('Aprovar',()=>{menu.open=false;item.status='Aprovada';paint()},'ow-demo-action-approve'),button('Rejeitar',()=>{menu.open=false;item.status='Rejeitada';paint()},'ow-danger'));
+          menu.append(panel);actions.append(menu);
+        }r.append(text,actions);rows.append(r)});if(!rows.children.length)rows.append(node('p','ow-demo-muted','Nenhuma sugestão neste filtro.'));};filter.addEventListener('change',paint);paint();
     }
     function demoAvailability(container){
       const card=demoCard('Minha disponibilidade · Mês demonstrativo');card.append(node('p','ow-demo-muted','Toque em um dia: não informado → disponível → indisponível. As escolhas não são salvas.'));
@@ -402,6 +408,27 @@
       const controls=node('div','ow-demo-controls');controls.append(play,button('↺ Reiniciar',()=>{stop();demo.seconds=0;display.scrollTop=0;update()}),button('− Velocidade',()=>{demo.speed=Math.max(1,demo.speed-1);rate.textContent=demo.speed+'×'}),rate,button('+ Velocidade',()=>{demo.speed=Math.min(8,demo.speed+1);rate.textContent=demo.speed+'×'}),timer);
       stage.append(head,title,controls,display);container.append(stage);update();
     }
+    const demoOther={
+      calendario:[['Culto de Celebração','Domingo · 19h','Programado'],['Ensaio geral','Sábado · 16h','Confirmado'],['Encontro de Louvor','Sexta-feira · 20h','Em planejamento']],
+      cultos:[['Culto de Celebração','Domingo · 19h','Escala pendente'],['Culto de Ensino','Quarta-feira · 19h30','Repertório definido'],['Culto de Comunhão','Domingo · 9h','Rascunho']],
+      ensaios:[['Ensaio geral','Sábado · 16h','Equipe confirmada'],['Ensaio de vozes','Quinta-feira · 19h','Pendente'],['Passagem de som','Domingo · 17h30','Planejado']],
+      eventos:[['Encontro de Louvor','Sexta-feira · 20h','Planejamento'],['Conferência Musical','Próximo mês','Convites pendentes'],['Noite de Adoração','Sábado · 18h','Equipe em definição']],
+      escalas:[['Culto de Celebração','Voz · Teclado · Bateria','2 confirmações pendentes'],['Culto de Ensino','Violão · Baixo · Voz','Confirmada'],['Ensaio geral','Equipe completa','Rascunho']],
+      hinos:[['Caminho de Luz','Tom G · Louvor','Cadastrado'],['Graça que Sustenta','Tom D · Adoração','Cadastrado'],['Esperança Viva','Tom A · Celebração','Cadastrado']],
+      repertorios:[['Celebração de Domingo','4 hinos · Culto de Celebração','Em preparação'],['Ensaio da Semana','5 hinos · Ensaio geral','Disponível'],['Comunhão','3 hinos · Culto de Comunhão','Rascunho']],
+      notificacoes:[['Escala publicada','Novo convite para culto','Não lida'],['Sugestão aprovada','Uma sugestão foi aprovada','Lida'],['Ensaio atualizado','Horário ajustado','Não lida']],
+      configuracoes:[['Meu perfil','Dados e preferências','Protótipo'],['Segurança e acesso','Permissões e autenticação','Protótipo'],['Preferências','Notificações e aparência','Protótipo']],
+      organizacoes:[['Organização Exemplo','1 ministério vinculado','Ativa'],['Cadastro organizacional','Dados gerais','Protótipo']],
+      ministerios:[['Ministério de Louvor Exemplo','Equipe musical','Ativo'],['Ministério Infantil Exemplo','Equipe de apoio','Protótipo']]
+    };
+    function demoGeneric(id,container){
+      const rows=demoOther[id]||[];
+      const summary=node('div','ow-proto-summary');
+      protoSpecs[id][2].forEach((label,i)=>{const tile=node('article','ow-proto-tile');tile.append(node('span','ow-demo-overline','INDICADOR FICTÍCIO'),node('h3','',label),node('strong','ow-demo-number',String(rows.length+i+1).padStart(2,'0')));summary.append(tile)});container.append(summary);
+      const card=demoCard('Gerenciamento · Prévia demonstrativa');const toolbar=node('div','ow-demo-controls');const search=node('input','');search.type='search';search.placeholder='Buscar nos exemplos';search.setAttribute('aria-label','Buscar dados fictícios');toolbar.append(search);card.append(toolbar);
+      const list=node('div','ow-demo-rows');card.append(list);container.append(card);
+      const paint=()=>{list.replaceChildren();const query=search.value.trim().toLocaleLowerCase('pt-BR');const found=rows.filter(r=>r.join(' ').toLocaleLowerCase('pt-BR').includes(query));found.forEach(row=>{const item=node('div','ow-demo-row');const info=node('div','ow-demo-info');info.append(node('strong','',row[0]),node('small','',row[1]));item.append(info,demoStatus(row[2]));list.append(item)});if(!found.length)list.append(node('p','ow-demo-muted','Nenhum exemplo encontrado.'));};search.addEventListener('input',paint);paint();
+    }
     function showPrototype(id){
       const spec=protoSpecs[id];protoRoot.hidden=!spec;if(!spec)return;protoRoot.replaceChildren();
       const hero=node('header','ow-proto-hero');hero.append(node('span','ow-proto-badge','PROTÓTIPO · DADOS FICTÍCIOS'),node('h1','',spec[0]),node('p','',spec[1]));protoRoot.append(hero);
@@ -410,14 +437,15 @@
       else if(id==='sugestoes')demoSuggestions(body);
       else if(id==='disponibilidade')demoAvailability(body);
       else if(id==='modo-culto')demoMode(body);
-      else{const grid=node('div','ow-proto-summary');spec[2].forEach(label=>{const tile=node('article','ow-proto-tile');tile.append(node('h3','',label),node('p','','Prévia visual · dados demonstrativos'));grid.append(tile)});body.append(grid);const c=demoCard('Área de gerenciamento');c.append(node('p','ow-demo-muted','Este módulo continua em desenvolvimento. Nenhuma ação real está habilitada.'));body.append(c);}
+      else demoGeneric(id,body);
       body.append(node('p','ow-demo-warning','DEMONSTRAÇÃO: informações e ações apenas locais. Nenhum dado é enviado ou salvo no Supabase.'));
       if(id==='configuracoes'){const links=node('div','ow-proto-links');[['organizacoes','Organizações'],['ministerios','Ministérios']].forEach(([key,label])=>links.append(button(label+' · Protótipo',()=>setView(key))));body.append(links);}
     }
     function setView(view) {
       status('');
       const allowed = menus[currentRole === 'integrante' ? 'integrante' : 'gestor'].some(([id]) => id === view);
-    if (!allowed && view !== 'mais') view = 'inicio';
+    if (!allowed && view !== 'mais' && !(['organizacoes','ministerios'].includes(view) && isAdmin())) view = 'inicio';
+      if (['configuracoes','organizacoes','ministerios'].includes(view) && !isAdmin()) view = 'inicio';
       maisView.hidden = view !== 'mais';
       showPrototype(view);
     $('view-inicio').hidden = !['inicio','painel'].includes(view);
