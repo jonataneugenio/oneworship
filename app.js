@@ -360,93 +360,64 @@
     const protoSpecs={"calendario": ["Calendário", "Cultos, ensaios e eventos em uma agenda unificada", ["Agenda", "Disponibilidade", "Escalas vinculadas"]], "disponibilidade": ["Disponibilidade", "Informe quando poderá servir", ["Minhas respostas", "Atividades abertas", "Conflitos"]], "escalas": ["Escalas", "Organização e consulta das equipes", ["Escalas futuras", "Funções necessárias", "Confirmações"]], "cultos": ["Cultos", "Organização dos cultos e suas equipes", ["Próximos cultos", "Escala do culto", "Repertório vinculado"]], "ensaios": ["Ensaios", "Planejamento de ensaios e preparação musical", ["Próximos ensaios", "Participantes", "Repertório"]], "eventos": ["Eventos", "Programações especiais do ministério", ["Próximos eventos", "Equipe designada", "Detalhes"]], "sugestoes": ["Sugestões", "Avaliação de hinos propostos pelos integrantes", ["Aguardando análise", "Aprovadas", "Rejeitadas"]], "hinos": ["Hinos", "Biblioteca oficial de músicas e cifras", ["Biblioteca", "Tonalidades", "Categorias"]], "repertorios": ["Repertórios", "Coleções de hinos associadas aos cultos", ["Repertórios preparados", "Hinos selecionados", "Cultos vinculados"]], "editor-cifras": ["Editor de Cifras", "Preparação de letras e cifras", ["Área de edição", "Tonalidade", "Pré-visualização"]], "modo-culto": ["Modo Culto", "Leitura focada durante a programação", ["Música atual", "Próxima música", "Exibição"]], "notificacoes": ["Notificações", "Comunicados, lembretes e atualizações", ["Avisos recentes", "Pendências", "Preferências"]], "configuracoes": ["Configurações", "Preferências e administração do OneWorship", ["Meu perfil", "Segurança", "Notificações"]], "organizacoes": ["Organizações", "Administração de organizações", ["Dados gerais", "Ministérios vinculados", "Permissões"]], "ministerios": ["Ministérios", "Administração de ministérios", ["Dados gerais", "Administradores", "Identidade visual"]]};
     const protoRoot=document.createElement('section');protoRoot.id='view-prototipos';protoRoot.hidden=true;
     $('view-placeholder').parentElement.insertBefore(protoRoot,$('view-placeholder'));
-    // Dados inteiramente fictícios para análise visual. Sem Supabase e sem persistência.
-    const demoItems = {
-      cultos:[['Culto de Celebração','Domingo · 19h','Escala em preparação'],['Culto de Ensino','Quarta-feira · 19h30','Repertório definido'],['Culto de Comunhão','Domingo · 9h','Aguardando confirmação']],
-      ensaios:[['Ensaio geral','Sábado · 16h','Equipe completa'],['Ensaio de vozes','Quinta-feira · 19h','2 confirmações pendentes'],['Passagem de som','Domingo · 17h30','Planejado']],
-      eventos:[['Encontro de Louvor','Sábado · 18h','Planejamento'],['Conferência Musical','Próximo mês','Convites pendentes'],['Noite de Adoração','Sexta-feira · 20h','Equipe em definição']],
-      disponibilidade:[['Culto de Celebração','Domingo · 19h','Disponível'],['Ensaio geral','Sábado · 16h','Indisponível'],['Culto de Ensino','Quarta-feira · 19h30','Não informado']],
-      escalas:[['Culto de Celebração','Voz · Teclado · Bateria','2 confirmações pendentes'],['Culto de Ensino','Violão · Voz · Baixo','Confirmada'],['Ensaio geral','Equipe completa','Rascunho']],
-      sugestoes:[['Caminho de Luz','Sugerido por Mariana Oliveira','Em análise'],['Graça que Sustenta','Sugerido por Rafael Costa','Aprovada'],['Novo Amanhecer','Sugerido por Elisa Martins','Rejeitada']],
-      hinos:[['Caminho de Luz','Tom: G · Louvor','Cadastrado'],['Graça que Sustenta','Tom: D · Adoração','Cadastrado'],['Esperança Viva','Tom: A · Celebração','Cadastrado']],
-      repertorios:[['Celebração de Domingo','4 hinos · Culto de Celebração','Em preparação'],['Ensaio da Semana','5 hinos · Ensaio geral','Disponível'],['Comunhão','3 hinos · Culto de Comunhão','Rascunho']],
-      notificacoes:[['Escala publicada','Você foi incluído no Culto de Celebração','Não lida'],['Sugestão aprovada','Uma sugestão foi aprovada','Lida'],['Ensaio atualizado','Horário do ensaio foi ajustado','Não lida']],
-      configuracoes:[['Perfil e preferências','Nome, foto e dados pessoais','Protótipo'],['Segurança e permissões','Acesso por perfil e ministério','Protótipo'],['Notificações','Canais e preferências de aviso','Protótipo']],
-      organizacoes:[['Organização Exemplo','1 ministério vinculado','Ativa'],['Cadastro organizacional','Dados e identidade institucional','Protótipo']],
-      ministerios:[['Ministério de Louvor Exemplo','Equipe musical','Ativo'],['Ministério Infantil Exemplo','Equipe de apoio','Protótipo']]
-    };
-    function demoNode(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+    // Protótipos demonstrativos. Estado apenas em memória; nenhum acesso ao Supabase.
+    const demo={suggestions:[{name:'Caminho de Luz',by:'Mariana Oliveira',status:'Em análise'},{name:'Graça que Sustenta',by:'Rafael Costa',status:'Em análise'},{name:'Esperança Viva',by:'Elisa Martins',status:'Aprovada'}],availability:{},lyrics:'[Intro]  G   D   Em   C\n\n[Verso]\nG             D\nExemplo de composição original\nEm            C\nPara demonstrar a cifra',shift:0,playing:false,speed:2,seconds:0,scroll:null,song:0};
+    const demoSongs=['Caminho de Luz','Graça que Sustenta','Esperança Viva'];
+    function node(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+    function button(label,fn,cls='ow-demo-btn'){const b=node('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;}
+    function demoCard(title){const c=node('section','ow-demo-card');c.append(node('h2','',title));return c;}
+    function demoStatus(text){return node('span','ow-demo-status',text);}
+    function demoEditor(container){
+      const tabs=node('div','ow-demo-tabs');const grid=node('div','ow-demo-editor');
+      const edit=demoCard('Editor de cifra');const preview=demoCard('Pré-visualização e transposição');
+      const meta=node('div','ow-demo-controls');const name=node('input','');name.value=demoSongs[demo.song];name.setAttribute('aria-label','Nome do hino demonstrativo');const key=node('select','');['G','D','A','C','E','F'].forEach(k=>{const o=node('option','',k);key.append(o)});key.setAttribute('aria-label','Tom original');meta.append(name,key);edit.append(meta);
+      const textarea=node('textarea','ow-demo-lyrics');textarea.value=demo.lyrics;textarea.setAttribute('aria-label','Cifra demonstrativa');edit.append(textarea);
+      const toolbar=node('div','ow-demo-controls');const label=node('strong','', 'Transposição: 0 semitons');
+      const pre=node('pre','ow-demo-chords');
+      const notes=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+      const trans=txt=>txt.replace(/(^|[\s|()])([A-G])(#|b)?(m|maj|sus|dim)?(?=\s|$|\/|[|)])/gm,(all,p,n,acc='',qual='')=>{const flat={Db:'C#',Eb:'D#',Gb:'F#',Ab:'G#',Bb:'A#'};const ix=notes.indexOf(flat[n+acc]||n+acc);return ix<0?all:p+notes[(ix+demo.shift+120)%12]+qual});
+      const update=()=>{demo.lyrics=textarea.value;pre.textContent=trans(demo.lyrics);label.textContent='Transposição: '+demo.shift+' semitons';};
+      toolbar.append(button('− semitom',()=>{demo.shift=Math.max(-11,demo.shift-1);update()}),label,button('+ semitom',()=>{demo.shift=Math.min(11,demo.shift+1);update()}),button('Original',()=>{demo.shift=0;update()}));
+      preview.append(toolbar,pre);grid.append(edit,preview);tabs.append(button('Editar',()=>grid.classList.remove('ow-show-preview')),button('Visualizar',()=>grid.classList.add('ow-show-preview')));container.append(tabs,grid);textarea.addEventListener('input',update);update();
+    }
+    function demoSuggestions(container){
+      const form=demoCard('Sugerir novo hino');const row=node('div','ow-demo-controls');const input=node('input','');input.placeholder='Nome do hino';input.setAttribute('aria-label','Nome da sugestão');row.append(input,button('Enviar sugestão',()=>{const v=input.value.trim();if(!v)return;demo.suggestions.unshift({name:v.slice(0,100),by:'Usuário demonstrativo',status:'Em análise'});input.value='';paint();}));form.append(row);container.append(form);
+      const list=demoCard('Sugestões recebidas');const toolbar=node('div','ow-demo-controls');const filter=node('select','');['Todas','Em análise','Aprovada','Rejeitada'].forEach(t=>filter.append(node('option','',t)));filter.setAttribute('aria-label','Filtrar sugestões');toolbar.append(filter);list.append(toolbar);const rows=node('div','ow-demo-rows');list.append(rows);container.append(list);
+      const paint=()=>{rows.replaceChildren();demo.suggestions.filter(x=>filter.value==='Todas'||x.status===filter.value).forEach(item=>{const r=node('div','ow-demo-row');const text=node('div','ow-demo-info');text.append(node('strong','',item.name),node('small','',item.by));const actions=node('div','ow-demo-actions');actions.append(demoStatus(item.status));if(item.status==='Em análise'){actions.append(button('Aprovar',()=>{item.status='Aprovada';paint()},'ow-demo-btn ow-demo-approve'),button('Rejeitar',()=>{item.status='Rejeitada';paint()},'ow-demo-btn ow-demo-reject'));}r.append(text,actions);rows.append(r)});if(!rows.children.length)rows.append(node('p','ow-demo-muted','Nenhuma sugestão neste filtro.'));};filter.addEventListener('change',paint);paint();
+    }
+    function demoAvailability(container){
+      const card=demoCard('Minha disponibilidade · Mês demonstrativo');card.append(node('p','ow-demo-muted','Toque em um dia: não informado → disponível → indisponível. As escolhas não são salvas.'));
+      const calendar=node('div','ow-demo-calendar');['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].forEach(d=>calendar.append(node('strong','ow-demo-weekday',d)));
+      for(let i=0;i<3;i++)calendar.append(node('span',''));
+      for(let day=1;day<=30;day++){const d=day;const b=node('button','ow-demo-day',String(d));b.type='button';b.className='ow-demo-day';const paint=()=>{b.className='ow-demo-day '+(demo.availability[d]||'');b.textContent=d+(demo.availability[d]==='yes'?' ✓':demo.availability[d]==='no'?' ✕':'');};b.addEventListener('click',()=>{demo.availability[d]=demo.availability[d]==='yes'?'no':demo.availability[d]==='no'?'':'yes';paint()});paint();calendar.append(b)}
+      card.append(calendar);const legend=node('p','ow-demo-muted','Verde: disponível   ·   Vermelho: indisponível   ·   Cinza: não informado');card.append(legend);container.append(card);
+      const activities=demoCard('Atividades relacionadas');[['Culto de Celebração','Domingo · 19h'],['Ensaio geral','Sábado · 16h'],['Encontro de Louvor','Sexta-feira · 20h']].forEach(([n,d])=>{const r=node('div','ow-demo-row');r.append(node('strong','',n),node('small','',d));activities.append(r)});container.append(activities);
+    }
+    function demoMode(container){
+      const stage=node('section','ow-demo-stage');const head=node('div','ow-demo-controls');const counter=node('span','', 'Música 1 de 3');const title=node('h2','',demoSongs[demo.song]);const display=node('pre','ow-demo-stage-lyrics',demo.lyrics);const timer=node('strong','ow-demo-timer','00:00');
+      const update=()=>{counter.textContent='Música '+(demo.song+1)+' de '+demoSongs.length;title.textContent=demoSongs[demo.song];display.textContent=demo.lyrics;timer.textContent=String(Math.floor(demo.seconds/60)).padStart(2,'0')+':'+String(demo.seconds%60).padStart(2,'0');};
+      const stop=()=>{if(demo.scroll){clearInterval(demo.scroll);demo.scroll=null;}demo.playing=false;play.textContent='▶ Iniciar rolagem';};
+      const play=button('▶ Iniciar rolagem',()=>{if(demo.playing){stop();return;}demo.playing=true;play.textContent='⏸ Pausar';demo.scroll=setInterval(()=>{if(!stage.isConnected){stop();return;}demo.seconds++;display.scrollTop+=demo.speed*5;update();if(display.scrollTop+display.clientHeight>=display.scrollHeight-2)stop();},1000)});
+      const rate=node('span','', '2×');head.append(button('← Anterior',()=>{stop();demo.song=(demo.song+demoSongs.length-1)%demoSongs.length;update()}),counter,button('Próxima →',()=>{stop();demo.song=(demo.song+1)%demoSongs.length;update()}));
+      const controls=node('div','ow-demo-controls');controls.append(play,button('↺ Reiniciar',()=>{stop();demo.seconds=0;display.scrollTop=0;update()}),button('− Velocidade',()=>{demo.speed=Math.max(1,demo.speed-1);rate.textContent=demo.speed+'×'}),rate,button('+ Velocidade',()=>{demo.speed=Math.min(8,demo.speed+1);rate.textContent=demo.speed+'×'}),timer);
+      stage.append(head,title,controls,display);container.append(stage);update();
+    }
     function showPrototype(id){
-      const spec=protoSpecs[id];protoRoot.hidden=!spec;if(!spec)return;
-      protoRoot.replaceChildren();
-      const hero=demoNode('header','ow-proto-hero');
-      hero.append(demoNode('span','ow-proto-badge','DEMONSTRAÇÃO · DADOS FICTÍCIOS'),demoNode('h1','',spec[0]),demoNode('p','',spec[1]));
-      protoRoot.append(hero);
-      const summary=demoNode('div','ow-proto-summary');
-      const labels=spec[2];
-      labels.forEach((label,i)=>{
-        const tile=demoNode('article','ow-proto-tile');
-        tile.append(demoNode('span','ow-demo-overline','VISÃO GERAL'),demoNode('h3','',label),demoNode('strong','ow-demo-number',String((demoItems[id]||[]).length+i+1).padStart(2,'0')),demoNode('p','ow-demo-foot','Valor ilustrativo, não representa o ministério.'));
-        summary.append(tile);
-      });
-      protoRoot.append(summary);
-      const workspace=demoNode('section','ow-proto-workspace');
-      const head=demoNode('div','ow-demo-head');head.append(demoNode('div','',undefined));
-      head.firstChild.append(demoNode('span','ow-demo-overline','PRÉVIA DA FUNCIONALIDADE'),demoNode('h2','',id==='hinos'?'Biblioteca de hinos':id==='sugestoes'?'Fila de sugestões':id==='notificacoes'?'Central de avisos':'Área de gerenciamento'));
-      const pill=demoNode('span','ow-demo-pill','Somente visualização');head.append(pill);workspace.append(head);
-      if(id==='calendario'){
-        const week=demoNode('div','ow-demo-week');
-        ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].forEach((day,i)=>{
-          const box=demoNode('div','ow-demo-day');box.append(demoNode('small','',day),demoNode('strong','',String(i+12)));
-          if([2,5,6].includes(i))box.append(demoNode('span','ow-demo-day-dot',i===2?'Culto':i===5?'Ensaio':'Evento'));
-          week.append(box);
-        });workspace.append(week);
-        workspace.append(demoNode('p','ow-demo-note','Datas e atividades ilustrativas. O calendário real será conectado em uma etapa futura.'));
-      }else if(id==='editor-cifras'){
-        const editor=demoNode('div','ow-demo-editor');
-        const left=demoNode('div','ow-demo-editor-pane');left.append(demoNode('label','', 'Editor de exemplo'));
-        const textarea=demoNode('textarea','ow-demo-textarea');textarea.value='[Intro]  G  D  Em  C\n\n[Verso]\nG          D\nExemplo de composição original\nEm         C\nPara visualizar acordes e versos';textarea.readOnly=true;left.append(textarea);
-        const right=demoNode('div','ow-demo-editor-pane');right.append(demoNode('label','','Pré-visualização'));
-        const pre=demoNode('pre','ow-demo-preview',textarea.value);right.append(pre);editor.append(left,right);workspace.append(editor);
-      }else if(id==='modo-culto'){
-        const mode=demoNode('div','ow-demo-mode');mode.append(demoNode('span','ow-demo-overline','MODO CULTO · EXEMPLO'),demoNode('h2','','Caminho de Luz'),demoNode('p','','Tom G · Música 1 de 4'));
-        const pre=demoNode('pre','','G     D     Em     C\n\nExemplo de composição original\n\nG     D     C');mode.append(pre);
-        workspace.append(mode);
-      }else{
-        const toolbar=demoNode('div','ow-demo-toolbar');
-        const search=demoNode('input','ow-demo-search');search.type='search';search.placeholder='Buscar nesta demonstração';search.setAttribute('aria-label','Buscar dados fictícios');
-        const select=demoNode('select','ow-demo-select');select.setAttribute('aria-label','Filtrar demonstração');
-        ['Todos','Primeiro item','Segundo item'].forEach((t,i)=>{const opt=document.createElement('option');opt.value=String(i);opt.textContent=t;select.append(opt);});
-        toolbar.append(search,select);workspace.append(toolbar);
-        const list=demoNode('div','ow-demo-list');workspace.append(list);
-        const rows=demoItems[id]||[];
-        const paint=()=>{
-          list.replaceChildren();let visible=rows.filter(r=>r.join(' ').toLocaleLowerCase('pt-BR').includes(search.value.trim().toLocaleLowerCase('pt-BR')));
-          if(select.value==='1')visible=visible.filter(r=>r===rows[0]);
-          if(select.value==='2')visible=visible.filter(r=>r===rows[1]);
-          visible.forEach((row,i)=>{
-            const item=demoNode('article','ow-demo-row');const avatar=demoNode('span','ow-demo-row-icon',String(i+1).padStart(2,'0'));
-            const detail=demoNode('div','ow-demo-row-text');detail.append(demoNode('strong','',row[0]),demoNode('small','',row[1]));
-            item.append(avatar,detail,demoNode('span','ow-demo-status',row[2]));list.append(item);
-          });
-          if(!visible.length)list.append(demoNode('p','ow-demo-note','Nenhum registro fictício corresponde à busca.'));
-        };
-        search.addEventListener('input',paint);select.addEventListener('change',paint);paint();
-      }
-      workspace.append(demoNode('p','ow-demo-disclaimer','AMBIENTE DE DEMONSTRAÇÃO: informações fictícias, sem gravação, edição ou conexão com o Supabase.'));
-      protoRoot.append(workspace);
-      if(id==='configuracoes'){
-        const links=demoNode('div','ow-proto-links');
-        [['organizacoes','Organizações'],['ministerios','Ministérios']].forEach(([key,label])=>{
-          const b=demoNode('button','secondary',label+' · Demonstração');b.type='button';b.addEventListener('click',()=>setView(key));links.append(b);
-        });protoRoot.append(links);
-      }
+      const spec=protoSpecs[id];protoRoot.hidden=!spec;if(!spec)return;protoRoot.replaceChildren();
+      const hero=node('header','ow-proto-hero');hero.append(node('span','ow-proto-badge','PROTÓTIPO · DADOS FICTÍCIOS'),node('h1','',spec[0]),node('p','',spec[1]));protoRoot.append(hero);
+      const body=node('div','ow-demo-body');protoRoot.append(body);
+      if(id==='editor-cifras')demoEditor(body);
+      else if(id==='sugestoes')demoSuggestions(body);
+      else if(id==='disponibilidade')demoAvailability(body);
+      else if(id==='modo-culto')demoMode(body);
+      else{const grid=node('div','ow-proto-summary');spec[2].forEach(label=>{const tile=node('article','ow-proto-tile');tile.append(node('h3','',label),node('p','','Prévia visual · dados demonstrativos'));grid.append(tile)});body.append(grid);const c=demoCard('Área de gerenciamento');c.append(node('p','ow-demo-muted','Este módulo continua em desenvolvimento. Nenhuma ação real está habilitada.'));body.append(c);}
+      body.append(node('p','ow-demo-warning','DEMONSTRAÇÃO: informações e ações apenas locais. Nenhum dado é enviado ou salvo no Supabase.'));
+      if(id==='configuracoes'){const links=node('div','ow-proto-links');[['organizacoes','Organizações'],['ministerios','Ministérios']].forEach(([key,label])=>links.append(button(label+' · Protótipo',()=>setView(key))));body.append(links);}
     }
     function setView(view) {
       status('');
       const allowed = menus[currentRole === 'integrante' ? 'integrante' : 'gestor'].some(([id]) => id === view);
-    if (!allowed && view !== 'mais' && !(['organizacoes','ministerios'].includes(view) && isAdmin())) view = 'inicio';
-      if (['configuracoes','organizacoes','ministerios'].includes(view) && !isAdmin()) view = 'inicio';
+    if (!allowed && view !== 'mais') view = 'inicio';
       maisView.hidden = view !== 'mais';
       showPrototype(view);
     $('view-inicio').hidden = !['inicio','painel'].includes(view);
