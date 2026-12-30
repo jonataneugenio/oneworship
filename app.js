@@ -34,13 +34,13 @@
   let currentUserId = null;
   const navGroups = [["Principal", [["inicio", "Início"], ["painel", "Painel Administrativo"], ["calendario", "Calendário"]]], ["Pessoas", [["integrantes", "Integrantes"], ["disponibilidade", "Disponibilidade"], ["escalas", "Escalas"]]], ["Atividades", [["cultos", "Cultos"], ["ensaios", "Ensaios"], ["eventos", "Eventos"]]], ["Música", [["sugestoes", "Sugestões"], ["hinos", "Hinos"], ["repertorios", "Repertórios"], ["editor-cifras", "Editor de Cifras"], ["modo-culto", "Modo Culto"]]], ["Comunicação", [["notificacoes", "Notificações"]]], ["Administração", [["configuracoes", "Configurações"]]]];
   const prototypeIds = new Set(["calendario", "disponibilidade", "escalas", "cultos", "ensaios", "eventos", "sugestoes", "hinos", "repertorios", "editor-cifras", "modo-culto", "notificacoes", "configuracoes", "organizacoes", "ministerios"]);
-  const menus = {integrante:[["inicio", "Início"], ["calendario", "Calendário"], ["disponibilidade", "Disponibilidade"], ["escalas", "Minhas Escalas"], ["cultos", "Cultos"], ["ensaios", "Ensaios"], ["eventos", "Eventos"], ["sugestoes", "Sugestões"], ["hinos", "Hinos"], ["repertorios", "Repertórios"], ["modo-culto", "Modo Culto"], ["notificacoes", "Notificações"]],gestor:navGroups.flatMap(g=>g[1])};
+  const menus = {integrante:[["inicio", "Início"], ["calendario", "Calendário"], ["disponibilidade", "Disponibilidade"], ["escalas", "Minhas Escalas"], ["cultos", "Cultos"], ["ensaios", "Ensaios"], ["eventos", "Eventos"], ["sugestoes", "Sugestões"], ["hinos", "Hinos"], ["repertorios", "Repertórios"], ["modo-culto", "Modo Culto"], ["notificacoes", "Notificações"]],manager:navGroups.flatMap(g=>g[1])};
   const iconNames = {inicio:'house-door',painel:'speedometer2',cultos:'calendar-event','meus-cultos':'calendar-check',ensaios:'clock-history',integrantes:'people',hinos:'music-note-beamed',repertorios:'list-check',disponibilidades:'calendar2-check',disponibilidade:'calendar2-check',calendario:'calendar3',sugestoes:'music-note-list','sugestoes-hinos':'music-note-list',notificacoes:'bell',relatorios:'bar-chart',configuracoes:'gear'};
   const svgPaths = {'house-door': '<path d="m3 10 9-7 9 7v10H15v-7H9v7H3z"/>', 'speedometer2': '<circle cx="12" cy="12" r="9"/><path d="m12 12 5-5M5 16h2M17 16h2"/>', 'calendar-event': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h4"/>', 'calendar-check': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18m5 5 2 2 4-4"/>', 'clock-history': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>', 'people': '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 11a3 3 0 1 0-1-6M17 14a5 5 0 0 1 4 5v1"/>', 'music-note-beamed': '<path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/>', 'list-check': '<path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-3M3 12l1 1 2-3M3 18l1 1 2-3"/>', 'calendar2-check': '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18m-13 6 3 3 5-6"/>', 'calendar2-week': '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M8 13h2M14 13h2"/>', 'calendar3': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h2M14 14h2"/>', 'music-note-list': '<path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/>', 'bell': '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>', 'bar-chart': '<path d="M4 20V11h4v9M10 20V4h4v16M16 20v-7h4v7M2 21h20"/>', 'gear': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'grid-3x3-gap': '<circle cx="5" cy="5" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="19" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/>', 'list': '<path d="M4 6h16M4 12h16M4 18h16"/>', 'tools': '<path d="M14 6l4-4 4 4-4 4M3 21l12-12M3 16l5 5"/>'};
   const svgIcon = key => { const el=document.createElementNS("http://www.w3.org/2000/svg","svg"); el.setAttribute("viewBox","0 0 24 24");el.setAttribute("fill","none");el.setAttribute("stroke","currentColor");el.setAttribute("stroke-width","1.8");el.setAttribute("stroke-linecap","round");el.setAttribute("stroke-linejoin","round");el.setAttribute("class","ow-icon");el.setAttribute("aria-hidden","true");el.innerHTML=svgPaths[key]||svgPaths["grid-3x3-gap"];return el;};
   function isAdmin(){return ministryRows.some(r=>r.ministerio_id===activeMinistry&&r.permissao==='administrador');}
   function renderNavigation(){
-    const items=menus[currentRole==='integrante'?'integrante':'gestor'];
+    const items=menus[currentRole==='integrante'?'integrante':'manager'];
     const make=([id,label])=>{
       const b=document.createElement('button');b.type='button';b.className='nav-action';b.dataset.view=id;
       b.append(svgIcon(iconNames[id]||'grid-3x3-gap'),document.createTextNode(label));
@@ -137,15 +137,16 @@
     const row = ministryRows.find(r => r.ministerio_id === id);
     if (!row || !currentUserId) { status('Ministério não autorizado.'); return; }
     activeMinistry = row.ministerio_id;
-    currentRole = ['administrador', 'lider'].includes(row.permissao) ? 'gestor' : 'integrante';
+    currentRole = ['administrador', 'lider'].includes(row.permissao) ? 'manager' : 'integrante';
     $('role-label').textContent = row.permissao === 'administrador' ? 'Administrador' : row.permissao === 'lider' ? 'Líder' : 'Integrante';
     $('ministry').textContent = ministryNames.get(id) + ' · ' + row.permissao;
     $('member-list').replaceChildren();
     $('member-count').textContent = '0';
-    $('members-area').hidden = currentRole !== 'gestor';
-    $('no-member-access').hidden = currentRole === 'gestor';
+    $('members-area').hidden = currentRole !== 'manager';
+    $('no-member-access').hidden = currentRole === 'manager';
+    addMember.hidden = !isAdmin();
     renderNavigation();
-    if (currentRole === 'gestor') await loadMembers();
+    if (currentRole === 'manager') await loadMembers();
   }
   $('ministry-selector').addEventListener('change', async event => {
     $('dashboard').hidden = true;
@@ -313,15 +314,15 @@
         const summary=document.createElement('summary');summary.textContent='Ações';summary.setAttribute('aria-label',`Ações para ${member.nome}`);actions.append(summary);
         const panel=document.createElement('div');panel.className='ow-actions-panel';
         const make=(label,action,kind='')=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(kind)b.className=kind;b.addEventListener('click',()=>{actions.open=false;action(b);});panel.append(b);};
-        make('Editar cadastro',b=>manageMember(member,'editar',b));
+        if(member.owPermission&&member.owActive!==null)make('Editar cadastro',b=>manageMember(member,'editar',b));
         if(member.owActive===true){
             make('Gerar nova senha',b=>recoverMember(member,b));
             if(member.owPermission==='integrante')make('Tornar líder',b=>manageMember(member,'promover_lider',b));
             if(member.owPermission==='lider')make('Remover liderança',b=>manageMember(member,'remover_lider',b));
             if(member.owPermission!=='administrador')make('Desativar acesso',b=>manageMember(member,'desativar',b));
           }else if(member.owActive===false){make('Reativar acesso',b=>manageMember(member,'reativar',b));}
-          if(member.owPermission!=='administrador'&&member.owActive!==null)make('Arquivar vínculo',b=>manageMember(member,'excluir',b),'ow-danger');
-        actions.append(panel);li.append(actions);
+          if(member.owPermission&&member.owPermission!=='administrador'&&member.owActive!==null)make('Arquivar vínculo',b=>manageMember(member,'excluir',b),'ow-danger');
+        if(panel.children.length){actions.append(panel);li.append(actions);}
       }
       list.append(li);
     }
@@ -332,22 +333,25 @@
   async function loadMembers() {
     if(!activeMinistry)return;
     const ministryAtStart=activeMinistry;
-    const result=await client.from('integrantes_cadastro').select('id,nome,email,telefone,funcao').eq('ministerio_id',ministryAtStart).order('nome');
+    // Consulta controlada: dados cadastrais + permissao + situacao em uma unica RPC.
+    const {data,error}=await client.rpc('ow_manager_integrantes',{p_ministerio:ministryAtStart});
     if(ministryAtStart!==activeMinistry)return;
-    if(result.error){directoryRows=[];renderMemberDirectory();status('Não foi possível carregar integrantes.');return;}
-    directoryRows=result.data||[];
-      // Identidade verificada por telefone: correspondencia unica em perfis e no ministerio.
-      const [profiles,memberships]=await Promise.all([
-        client.from('perfis').select('id,telefone').in('telefone', [...new Set(directoryRows.map(r=>r.telefone).filter(Boolean))].length ? [...new Set(directoryRows.map(r=>r.telefone).filter(Boolean))] : ['__sem_telefone__']),
-        client.from('ministerio_integrantes').select('perfil_id,permissao,ativo').eq('ministerio_id',ministryAtStart)
-      ]);
-      if(ministryAtStart!==activeMinistry)return;
-      if(!profiles.error&&!memberships.error){
-        const phones=new Map();for(const profile of profiles.data||[]){const k=String(profile.telefone||'').replace(/\D/g,'');if(!k)continue;const a=phones.get(k)||[];a.push(profile);phones.set(k,a);}
-        const links=new Map();for(const link of memberships.data||[]){const a=links.get(link.perfil_id)||[];a.push(link);links.set(link.perfil_id,a);}
-        directoryRows=directoryRows.map(row=>{const k=String(row.telefone||'').replace(/\D/g,'');const matches=phones.get(k)||[];const relations=matches.length===1?(links.get(matches[0].id)||[]):[];const verified=relations.length===1?relations[0]:null;return {...row,owPermission:verified?.permissao||null,owActive:verified?.ativo??null};});
-      }
-
+    if(error){
+      directoryRows=[];
+      $('member-count').textContent='—';$('ow-total-members').textContent='—';
+      $('member-list').replaceChildren();
+      $('ow-member-results').textContent='Não foi possível consultar a equipe.';
+      const warning=document.createElement('li');warning.className='ow-empty';
+      warning.textContent='Consulta indisponível. Verifique a instalação SQL e as permissões de acesso.';
+      $('member-list').append(warning);
+      status('Falha ao consultar integrantes. Verifique a RPC no Supabase.');
+      console.error('[OneWorship] Falha na consulta de integrantes',error);
+      return;
+    }
+    directoryRows=(data||[]).map(row=>({
+      id:row.id,nome:row.nome,email:row.email,telefone:row.telefone,funcao:row.funcao,
+      owPermission:row.permissao||null,owActive:typeof row.ativo==='boolean'?row.ativo:null
+    }));
     $('member-count').textContent=String(directoryRows.length);
     $('ow-total-members').textContent=String(directoryRows.length);
     renderMemberDirectory();
@@ -358,7 +362,7 @@
   });
   $('member-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!activeMinistry || currentRole !== 'gestor') { status('Você não possui permissão de cadastro.'); return; }
+    if (!activeMinistry || !isAdmin()) { status('Cadastro reservado a administradores.'); return; }
     const button = $('member-save');
     if (button.disabled) return;
     button.disabled = true;
@@ -479,7 +483,7 @@
     }
     function setView(view) {
       status('');
-      const allowed = menus[currentRole === 'integrante' ? 'integrante' : 'gestor'].some(([id]) => id === view);
+      const allowed = menus[currentRole === 'integrante' ? 'integrante' : 'manager'].some(([id]) => id === view);
     if (!allowed && view !== 'mais' && !(['organizacoes','ministerios'].includes(view) && isAdmin())) view = 'inicio';
       if (['configuracoes','organizacoes','ministerios'].includes(view) && !isAdmin()) view = 'inicio';
       maisView.hidden = view !== 'mais';
@@ -489,7 +493,7 @@
       $('view-placeholder').hidden = true;
       if (view === 'painel') { $('member-home').hidden=true; $('admin-home').hidden=false; }
       if (view === 'inicio') { $('member-home').hidden=currentRole!=='integrante'; $('admin-home').hidden=currentRole==='integrante'; }
-      const labels=(menus[currentRole==='integrante'?'integrante':'gestor']);
+      const labels=(menus[currentRole==='integrante'?'integrante':'manager']);
       const label=view==='mais'?'Mais':(labels.find(([id])=>id===view)?.[1] || 'Início');
       $('title').textContent=label+(prototypeIds.has(view)?' · Protótipo':'');
       $('subtitle').textContent='ADVEC Music Cataguases · Ministério de Louvor';
