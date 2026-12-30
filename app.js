@@ -144,7 +144,7 @@
     $('member-count').textContent = '0';
     $('members-area').hidden = currentRole !== 'manager';
     $('no-member-access').hidden = currentRole === 'manager';
-    addMember.hidden = !isAdmin();
+    addMember.hidden = currentRole !== 'manager';
     renderNavigation();
     if (currentRole === 'manager') await loadMembers();
   }
@@ -204,7 +204,8 @@
   });
   async function recoverMember(member,button){
     const membership=ministryRows.find(r=>r.ministerio_id===activeMinistry);
-    if(membership?.permissao!=='administrador'||recoveryBusy)return;
+    if(!['administrador','lider'].includes(membership?.permissao)||recoveryBusy)return;
+    if(membership.permissao==='lider' && (member.owPermission!=='integrante'||member.owActive!==true)){status('Líder só pode recuperar senha de integrante comum ativo.');return;}
     if(!member.telefone){status('Integrante sem telefone cadastrado.');return;}
     if(!window.confirm(`Gerar nova senha para ${member.nome}? A senha atual deixará de funcionar.`))return;
     recoveryBusy=true;button.disabled=true;
@@ -247,6 +248,10 @@
     let manageBusy=false;
     async function manageMember(member,action,button){
       if(manageBusy || !activeMinistry)return;
+    const actor=ministryRows.find(r=>r.ministerio_id===activeMinistry);
+    const isAdminActor=actor?.permissao==='administrador';
+    const leaderAllowed=actor?.permissao==='lider' && member.owPermission==='integrante' && member.owActive!==null && ['editar','desativar','reativar'].includes(action);
+    if(!isAdminActor&&!leaderAllowed){status('Operação não autorizada para esta permissão.');return;}
       const body={acao:action,ministerio_id:activeMinistry,telefone:member.telefone};
       if(action==='editar'){
         const edited=await openMemberEdit(member);if(!edited)return;
@@ -309,19 +314,22 @@
       const role=document.createElement('span');role.className='ow-role-line';role.textContent=member.funcao||'Função não informada';
       const contact=document.createElement('small');contact.textContent=[member.telefone,member.email].filter(Boolean).join(' · ');
       details.append(name);const permissionCell=document.createElement('div');permissionCell.className='ow-permission-cell';const permission=document.createElement('span');permission.className='ow-permission-tag ow-permission-'+(member.owPermission||'unknown');permission.textContent=({administrador:'Administrador',lider:'Líder',integrante:'Integrante'})[member.owPermission]||'Não verificada';permissionCell.append(permission);const situation=document.createElement('div');situation.className='ow-situation-cell';const state=document.createElement('span');state.className='ow-permission-tag '+(member.owActive===true?'ow-active':member.owActive===false?'ow-inactive':'ow-unknown');state.textContent=member.owActive===true?'Ativo':member.owActive===false?'Inativo':'Não verificada';situation.append(state);const roles=document.createElement('div');roles.className='ow-member-role-tags';String(member.funcao||'Não informada').split(/[,;]/).map(x=>x.trim()).filter(Boolean).forEach(text=>{const tag=document.createElement('span');tag.textContent=text;roles.append(tag);});const contactCell=document.createElement('div');contactCell.className='ow-member-contact';if(member.telefone){const phone=document.createElement('span');phone.textContent='☎ '+member.telefone;contactCell.append(phone);}if(member.email){const email=document.createElement('small');email.textContent=member.email;contactCell.append(email);}li.append(details,permissionCell,roles,contactCell,situation);
-      if(actor?.permissao==='administrador'&&member.telefone){
+      if(['administrador','lider'].includes(actor?.permissao)&&member.telefone){
         const actions=document.createElement('details');actions.className='ow-actions-menu';
         const summary=document.createElement('summary');summary.textContent='Ações';summary.setAttribute('aria-label',`Ações para ${member.nome}`);actions.append(summary);
         const panel=document.createElement('div');panel.className='ow-actions-panel';
+          const adminActor=actor.permissao==='administrador';
+          const commonTarget=member.owPermission==='integrante';
+          const allowedTarget=adminActor || commonTarget;
         const make=(label,action,kind='')=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(kind)b.className=kind;b.addEventListener('click',()=>{actions.open=false;action(b);});panel.append(b);};
-        if(member.owPermission&&member.owActive!==null)make('Editar cadastro',b=>manageMember(member,'editar',b));
+        if(allowedTarget&&member.owPermission&&member.owActive!==null)make('Editar cadastro',b=>manageMember(member,'editar',b));
         if(member.owActive===true){
-            make('Gerar nova senha',b=>recoverMember(member,b));
-            if(member.owPermission==='integrante')make('Tornar líder',b=>manageMember(member,'promover_lider',b));
-            if(member.owPermission==='lider')make('Remover liderança',b=>manageMember(member,'remover_lider',b));
-            if(member.owPermission!=='administrador')make('Desativar acesso',b=>manageMember(member,'desativar',b));
-          }else if(member.owActive===false){make('Reativar acesso',b=>manageMember(member,'reativar',b));}
-          if(member.owPermission&&member.owPermission!=='administrador'&&member.owActive!==null)make('Arquivar vínculo',b=>manageMember(member,'excluir',b),'ow-danger');
+            if(allowedTarget)make('Gerar nova senha',b=>recoverMember(member,b));
+            if(adminActor&&member.owPermission==='integrante')make('Tornar líder',b=>manageMember(member,'promover_lider',b));
+            if(adminActor&&member.owPermission==='lider')make('Remover liderança',b=>manageMember(member,'remover_lider',b));
+            if(allowedTarget&&member.owPermission!=='administrador')make('Desativar acesso',b=>manageMember(member,'desativar',b));
+          }else if(member.owActive===false){if(allowedTarget)make('Reativar acesso',b=>manageMember(member,'reativar',b));}
+          if(adminActor&&member.owPermission&&member.owPermission!=='administrador'&&member.owActive!==null)make('Arquivar vínculo',b=>manageMember(member,'excluir',b),'ow-danger');
         if(panel.children.length){actions.append(panel);li.append(actions);}
       }
       list.append(li);
@@ -362,7 +370,7 @@
   });
   $('member-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!activeMinistry || !isAdmin()) { status('Cadastro reservado a administradores.'); return; }
+    if (!activeMinistry || currentRole !== 'manager') { status('Cadastro reservado a administradores e líderes.'); return; }
     const button = $('member-save');
     if (button.disabled) return;
     button.disabled = true;

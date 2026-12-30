@@ -218,3 +218,5 @@ body:not(.auth-mode) .app main{padding-left:var(--ow-page-gap);padding-right:var
 
 /* UI9.9: administradores criam cadastros; lideres consultam a equipe. */
 .ow-add-member[hidden]{display:none!important}
+
+/* UI9.10: menus de ações condicionados ao papel e ao alvo. */
